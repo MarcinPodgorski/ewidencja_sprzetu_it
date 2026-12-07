@@ -1,4 +1,4 @@
-import { apiUrl } from '../../lib/api';
+import { komendaSkryptu } from '../../lib/komendaSkryptu';
 
 /** Proponowany login lokalny: pierwsza litera imienia + nazwisko, bez polskich znaków,
  *  np. „Katarzyna Zielińska” → „kzielinska”. Max 20 znaków (limit Windowsa). */
@@ -28,10 +28,9 @@ export function wypelnijSzablon(szablon: string, dane: DaneSzablonu): string {
     .replace(/\{dzial\}/g, dane.dzial);
 }
 
-/** Jednolinijkowiec do wklejenia w PowerShellu na nowym laptopie. Adres serwera bierzemy
- *  z paska przeglądarki — laptop w tej samej sieci widzi aplikację pod tym samym adresem. */
+/** Jednolinijkowiec do wklejenia w cmd albo PowerShellu na nowym laptopie. */
 export function komendaStartowa(token: string): string {
-  return `irm ${window.location.origin}${apiUrl(`/start/${token}`)} | iex`;
+  return komendaSkryptu(`/start/${token}`);
 }
 
 export function formatujDate(value: string): string {

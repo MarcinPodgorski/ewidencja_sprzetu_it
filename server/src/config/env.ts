@@ -13,11 +13,27 @@ const envSchema = z.object({
   PORT: z.coerce.number().int().positive().default(4000),
   DATABASE_URL: z.string().min(1, 'DATABASE_URL jest wymagane'),
   JWT_SECRET: z.string().min(16, 'JWT_SECRET powinien mieć min. 16 znaków'),
+  /** Flaga Secure ciasteczka sesji: `auto` (domyślnie) = tylko gdy żądanie przyszło po HTTPS,
+   *  więc ta sama instalacja działa i po HTTP, i po HTTPS. */
   COOKIE_SECURE: z
     .string()
     .optional()
-    .transform((v) => v === 'true'),
-  APP_BASE_PATH: z.string().default('/sprzet'),
+    .transform((v) => (v === 'true' ? true : v === 'false' ? false : ('auto' as const))),
+  /** Komu ufać w nagłówkach X-Forwarded-*: `loopback` (nginx na tym samym serwerze) albo liczba
+   *  proxy przed aplikacją (w Dockerze 1). Od tego zależy adres IP w limicie prób logowania. */
+  TRUST_PROXY: z
+    .string()
+    .default('loopback')
+    .transform((v) => (/^\d+$/.test(v) ? Number(v) : v)),
+  /** Prefiks adresu aplikacji za reverse proxy, np. /sprzet albo /sprzet-it; pusty = katalog główny. */
+  APP_BASE_PATH: z
+    .string()
+    .default('/sprzet')
+    .transform((v) => {
+      const sciezka = v.trim().replace(/\/+$/, '');
+      return sciezka === '' || sciezka.startsWith('/') ? sciezka : `/${sciezka}`;
+    })
+    .refine((v) => /^(\/[A-Za-z0-9._~-]+)*$/.test(v), 'APP_BASE_PATH: np. /sprzet, bez spacji i znaków specjalnych'),
   /** Katalog kopii zapasowych (baza + wgrane pliki). Względny = względem server/. */
   BACKUP_DIR: z.string().default('backups'),
   /** Ile dni przechowywać kopie (najnowsze trzy zostają zawsze). */

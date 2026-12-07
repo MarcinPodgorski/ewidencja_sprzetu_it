@@ -69,8 +69,8 @@ async function pobierzOdczyt(id: number) {
   return odczyt;
 }
 
-/** `?computerId=` z zapytania — liczba albo brak (zły format = 400, nie błąd Prismy). */
-const computerIdZapytania = z.coerce.number().int().positive().optional();
+/** `?computerId=`/`?kodId=` z zapytania — liczba albo brak (zły format = 400, nie błąd Prismy). */
+const idZapytania = z.coerce.number().int().positive().optional();
 
 function wymagajNowego(odczyt: { status: string }) {
   if (odczyt.status !== 'NOWY') throw new AppError(409, 'Ten odczyt został już rozpatrzony');
@@ -84,7 +84,7 @@ function wymagajNowego(odczyt: { status: string }) {
 odczytyRouter.get(
   '/kody',
   asyncHandler(async (req, res) => {
-    const computerId = computerIdZapytania.parse(req.query.computerId) ?? null;
+    const computerId = idZapytania.parse(req.query.computerId) ?? null;
     const kody = await prisma.odczytKod.findMany({
       where: { computerId, wygasaAt: { gt: new Date() } },
       include: kodInclude,
@@ -154,7 +154,7 @@ odczytyRouter.get(
 odczytyRouter.get(
   '/agenci',
   asyncHandler(async (req, res) => {
-    const computerId = computerIdZapytania.parse(req.query.computerId);
+    const computerId = idZapytania.parse(req.query.computerId);
     const agenci = await prisma.odczytAgent.findMany({
       where: computerId ? { computerId } : {},
       select: { id: true, computerId: true, aktywny: true, createdAt: true, ostatnioAt: true, hostname: true },
@@ -186,8 +186,10 @@ odczytyRouter.get(
     if (typeof status === 'string' && (STATUSY_ODCZYTU as readonly string[]).includes(status)) {
       where.status = status as StatusOdczytu;
     }
-    const computerId = computerIdZapytania.parse(req.query.computerId);
+    const computerId = idZapytania.parse(req.query.computerId);
     if (computerId) where.computerId = computerId;
+    const kodId = idZapytania.parse(req.query.kodId);
+    if (kodId) where.kodId = kodId;
     const odczyty = await prisma.odczytSprzetu.findMany({
       where,
       include: odczytInclude,

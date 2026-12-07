@@ -20,7 +20,7 @@
 
     $principal = New-Object Security.Principal.WindowsPrincipal([Security.Principal.WindowsIdentity]::GetCurrent())
     if (-not $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
-        Write-Host 'Instalacja odczytu cyklicznego wymaga uprawnień administratora. Uruchom „Terminal (administrator)” i spróbuj ponownie.' -ForegroundColor Red
+        Write-Host 'Instalacja odczytu cyklicznego wymaga uprawnień administratora. Uruchom cmd albo „Terminal” jako administrator i spróbuj ponownie.' -ForegroundColor Red
         return
     }
 

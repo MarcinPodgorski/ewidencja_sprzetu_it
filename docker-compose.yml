@@ -18,8 +18,10 @@ services:
       JWT_SECRET: ${JWT_SECRET:?Brak JWT_SECRET — utwórz plik .env obok docker-compose.yml (patrz README)}
       # Hasło konta „admin” przy pierwszym starcie na pustej bazie; puste = losowe, w logu.
       INITIAL_ADMIN_PASSWORD: ${INITIAL_ADMIN_PASSWORD:-}
-      # true tylko przy HTTPS — inaczej przeglądarka nie odeśle ciasteczka sesji.
-      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      # auto: flaga Secure tylko dla połączeń po HTTPS, więc działa i po HTTP, i po HTTPS.
+      COOKIE_SECURE: ${COOKIE_SECURE:-auto}
+      # Jeden nginx przed aplikacją — od tego zależy prawdziwy adres IP w limicie prób logowania.
+      TRUST_PROXY: "1"
       BACKUP_AUTO: "true"
       BACKUP_HOUR: ${BACKUP_HOUR:-2}
       BACKUP_RETENTION_DAYS: ${BACKUP_RETENTION_DAYS:-30}

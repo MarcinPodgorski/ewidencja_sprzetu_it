@@ -84,7 +84,7 @@ export function ComputerOdczytPanel({ item }: { item: Computer }) {
           {tryb === 'jednorazowy' ? (
             <>
               <p className="mb-2 text-sm text-gray-700 dark:text-gray-300">
-                Na komputerze <strong>{item.numerEwidencyjny}</strong> otwórz PowerShell lub Terminal i wklej polecenie — odczyt
+                Na komputerze <strong>{item.numerEwidencyjny}</strong> otwórz cmd, PowerShell lub Terminal i wklej polecenie — odczyt
                 trafi prosto do tego komputera, do przejrzenia tutaj.
               </p>
               <KomendaDoSkopiowania komenda={komendaOdczytu(kod.kod)} />
@@ -98,7 +98,7 @@ export function ComputerOdczytPanel({ item }: { item: Computer }) {
           ) : (
             <>
               <p className="mb-2 text-sm text-gray-700 dark:text-gray-300">
-                Na komputerze <strong>{item.numerEwidencyjny}</strong> otwórz <strong>Terminal (administrator)</strong> i wklej
+                Na komputerze <strong>{item.numerEwidencyjny}</strong> otwórz <strong>cmd albo Terminal jako administrator</strong> i wklej
                 polecenie. Założy zadanie w Harmonogramie zadań, które co tydzień wyśle odczyt — zmiany zobaczysz tutaj, a gdy nic
                 się nie zmieni, odczyt tylko potwierdzi, że komputer działa.
               </p>

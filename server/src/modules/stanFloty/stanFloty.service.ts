@@ -10,7 +10,15 @@ export const PROGI = {
   dniGwarancji: 90,
   /** Komputer starszy niż tyle lat (od daty zakupu) = do planu wymiany. */
   latWymiany: 5,
+  /** Ostatnia aktualizacja Windows starsza niż tyle dni (w chwili odczytu). */
+  dniAktualizacji: 45,
 } as const;
+
+/** Od tej wersji skrypt odczytuje antywirusa, zaporę, aktualizacje i administratorów. */
+const WERSJA_Z_ZABEZPIECZENIAMI = 2;
+
+/** Ostatni człon nazwy konta: „KOMP\Jan”, „AzureAD\Jan” i „GRUPA\KOMP\Jan” to ten sam „jan”. */
+const nazwaKonta = (konto: string) => konto.split('\\').pop()!.trim().toLowerCase();
 
 const DZIEN_MS = 24 * 60 * 60 * 1000;
 
@@ -109,6 +117,45 @@ export async function obliczStanFloty() {
       : [];
   });
 
+  const antywirus = komputery.flatMap((k) => {
+    const o = daneOdczytu(k.id);
+    const produkty = o?.dane.antywirus ?? [];
+    if (!o || produkty.length === 0) return [];
+    const wlaczone = produkty.filter((p) => p.wlaczony);
+    const stan = wlaczone.length === 0 ? 'BRAK_AKTYWNEGO' : wlaczone.some((p) => p.aktualny) ? null : 'NIEAKTUALNY';
+    if (!stan) return [];
+    const nazwy = (wlaczone.length > 0 ? wlaczone : produkty).map((p) => p.nazwa).filter(Boolean).join(', ');
+    return [{ ...opis(k), stan, produkty: nazwy, odczytId: o.odczytId, odczytAt: o.odczytAt }];
+  });
+
+  // Włączona zapora innej firmy zastępuje Zaporę Windows — wtedy jej wyłączenie to nie problem.
+  const zapora = komputery.flatMap((k) => {
+    const o = daneOdczytu(k.id);
+    if (!o || o.dane.zaporyInne.length > 0) return [];
+    const wylaczone = o.dane.zapora.filter((p) => !p.wlaczona).map((p) => p.profil ?? '?');
+    return wylaczone.length > 0 ? [{ ...opis(k), profile: wylaczone, odczytId: o.odczytId, odczytAt: o.odczytAt }] : [];
+  });
+
+  // Wiek liczony do chwili odczytu: komputer dawno nieodczytany trafia do „bez aktualnego odczytu”.
+  const aktualizacje = komputery.flatMap((k) => {
+    const o = daneOdczytu(k.id);
+    const data = o?.dane.ostatniaAktualizacja ? new Date(o.dane.ostatniaAktualizacja).getTime() : NaN;
+    if (!o || Number.isNaN(data)) return [];
+    const dni = Math.floor((new Date(o.odczytAt).getTime() - data) / DZIEN_MS);
+    return dni > PROGI.dniAktualizacji
+      ? [{ ...opis(k), ostatnia: o.dane.ostatniaAktualizacja!, dni, odczytId: o.odczytId, odczytAt: o.odczytAt }]
+      : [];
+  });
+
+  const administratorzy = komputery.flatMap((k) => {
+    const o = daneOdczytu(k.id);
+    const zalogowany = o?.dane.zalogowanyUzytkownik;
+    if (!o || !zalogowany) return [];
+    const czlonkowie = o.dane.administratorzy.filter((a): a is string => a !== null);
+    if (!czlonkowie.some((a) => nazwaKonta(a) === nazwaKonta(zalogowany))) return [];
+    return [{ ...opis(k), konto: zalogowany, czlonkowie, odczytId: o.odczytId, odczytAt: o.odczytAt }];
+  });
+
   // Windows Pro powinien być dołączony do Entra ID (logowanie kontem M365). Home tego nie umie.
   const entraId = komputery.flatMap((k) => {
     if (edycjaWindowsa(k.systemOperacyjny as SystemOperacyjny | null) !== 'PRO') return [];
@@ -182,9 +229,18 @@ export async function obliczStanFloty() {
         return o && teraz - o.otrzymanoAt.getTime() <= PROGI.dniOdczytu * DZIEN_MS;
       }).length,
       zOdczytemCyklicznym: komputery.filter((k) => k.odczytAgenci.length > 0).length,
+      // Zainstalowane zadania nie aktualizują się same, więc stare wersje skryptu trzeba wskazać.
+      zeStarymSkryptem: komputery.filter((k) => {
+        const o = daneOdczytu(k.id);
+        return o && (o.dane.wersjaSkryptu ?? 0) < WERSJA_Z_ZABEZPIECZENIAMI;
+      }).length,
     },
     windows10,
     bitlocker,
+    antywirus,
+    zapora,
+    aktualizacje,
+    administratorzy,
     entraId,
     gwarancje,
     doWymiany,
@@ -202,6 +258,10 @@ export function licznikiStanuFloty(stan: StanFloty) {
   return {
     windows10: ile('windows10', stan.windows10),
     bitlocker: ile('bitlocker', stan.bitlocker),
+    antywirus: ile('antywirus', stan.antywirus),
+    zapora: ile('zapora', stan.zapora),
+    aktualizacje: ile('aktualizacje', stan.aktualizacje),
+    administratorzy: ile('administratorzy', stan.administratorzy),
     entraId: ile('entraId', stan.entraId),
     gwarancje: ile('gwarancje', stan.gwarancje),
     doWymiany: ile('doWymiany', stan.doWymiany),

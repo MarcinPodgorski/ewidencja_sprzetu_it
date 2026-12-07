@@ -4,6 +4,7 @@ import { prisma } from '../../db/prisma';
 import { requireAuth, requireRole } from '../../middleware/auth';
 import { asyncHandler, AppError } from '../../middleware/errorHandler';
 import { hashPassword } from '../../utils/password';
+import { resetuj2fa } from '../auth/auth.service';
 
 export const appUsersRouter = Router();
 
@@ -16,6 +17,7 @@ const publicSelect = {
   login: true,
   rola: true,
   aktywny: true,
+  totpWlaczonoAt: true,
   createdAt: true,
   updatedAt: true,
 } as const;
@@ -63,6 +65,19 @@ appUsersRouter.put(
     const { noweHaslo } = resetPasswordSchema.parse(req.body);
     const hasloHash = await hashPassword(noweHaslo);
     await prisma.appUser.update({ where: { id }, data: { hasloHash } });
+    res.status(204).end();
+  }),
+);
+
+/** Zgubiony telefon pracownika. Własnego konta tak nie wyłączysz — tam potrzebne hasło i kod (Profil). */
+appUsersRouter.delete(
+  '/:id/2fa',
+  asyncHandler(async (req, res) => {
+    const { id } = idParamSchema.parse(req.params);
+    if (id === req.user!.id) {
+      throw new AppError(400, 'Własne 2FA wyłączysz w profilu, podając hasło i kod');
+    }
+    await resetuj2fa(id);
     res.status(204).end();
   }),
 );

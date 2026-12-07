@@ -12,13 +12,14 @@ import { PageHeader } from '../../components/PageHeader';
 import { ApiError, downloadFile } from '../../lib/api';
 import { odmiana } from '../../lib/odmiana';
 import { departmentsApi } from '../entities';
+import { BAZA } from '../../lib/baza';
 import { useSprzetDoEtykiet } from './etykiety.hooks';
 
 const KLUCZ_SZABLONU = 'etykiety.szablon';
 
 /** Adres aplikacji, pod który prowadzą kody QR — ten sam, pod którym jest otwarta teraz. */
 function adresAplikacji(): string {
-  return `${window.location.origin}${import.meta.env.BASE_URL.replace(/\/$/, '')}`;
+  return `${window.location.origin}${BAZA}`;
 }
 
 function zapamietanySzablon(): SzablonEtykiet {

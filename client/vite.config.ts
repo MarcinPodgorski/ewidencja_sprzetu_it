@@ -2,11 +2,21 @@ import { fileURLToPath, URL } from 'node:url';
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 
-// Aplikacja jest świadoma własnego base path (/sprzet) — identycznie w dev i za
-// nginx w produkcji. Dev server proxy'uje /sprzet/api do backendu Express, więc
-// zachowanie ścieżek (i cookies) jest spójne z tym, co dzieje się za reverse proxy.
-export default defineConfig({
-  base: '/sprzet/',
+// W dev aplikacja działa pod /sprzet (Vite proxy'uje /sprzet/api do Expressa). Build zamiast
+// prefiksu ma znacznik, który serwer przy wysyłaniu index.html zamienia na APP_BASE_PATH —
+// ten sam build działa pod /sprzet, /sprzet-it czy w katalogu głównym, bez przebudowy.
+export const ZNACZNIK_BAZY = '/__SPRZET_BAZA__/';
+
+export default defineConfig(({ command }) => ({
+  base: command === 'build' ? ZNACZNIK_BAZY : '/sprzet/',
+  experimental: {
+    // Pliki ładowane z kodu JS (np. przyszłe dynamiczne importy) — prefiks w chwili działania.
+    renderBuiltUrl(nazwa: string, { hostType }: { hostType: 'js' | 'css' | 'html' }) {
+      if (hostType === 'js') return { runtime: `window.__SPRZET_BAZA__ + ${JSON.stringify(`/${nazwa}`)}` };
+      if (hostType === 'css') return { relative: true };
+      return undefined;
+    },
+  },
   plugins: [react()],
   resolve: {
     alias: {
@@ -32,4 +42,4 @@ export default defineConfig({
       },
     },
   },
-});
+}));

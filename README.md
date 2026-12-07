@@ -14,8 +14,9 @@ Narzędzia dla działu IT:
   CPU, RAM, dyski, wersję Windowsa i adresy MAC; dane czekają na zatwierdzenie
   w aplikacji (porównanie z ewidencją albo nowy komputer). Opcjonalnie co tydzień
   (zadanie w Harmonogramie zadań) — do przejrzenia trafiają tylko nowe różnice.
-- **Stan floty** — Windows 10 bez wsparcia, dyski bez BitLockera, Windows Pro bez
-  Entra ID, kończące się gwarancje, sprzęt do wymiany i komputery bez aktualnego odczytu.
+- **Stan floty** — Windows 10 bez wsparcia, dyski bez BitLockera, wyłączony lub nieaktualny
+  antywirus, wyłączona zapora, zaległe aktualizacje, użytkownicy z prawami administratora,
+  Windows Pro bez Entra ID, kończące się gwarancje, sprzęt do wymiany i brak aktualnego odczytu.
   Sekcję, której dział IT nie śledzi, można ukryć — znika też z licznika na pulpicie.
 - **Historia zmian** — kto, kiedy i co zmienił w karcie sprzętu i pracownika
   (PIN-y, PUK-i i kody odblokowania są maskowane).
@@ -51,7 +52,8 @@ wyszukiwarka pod ikoną lupy.
 - **user** — brak dostępu domyślnie. Widzi wyłącznie spisy sprzętu, do których
   administrator jawnie nadał uprawnienie: `VIEW` (podgląd pozycji) albo `EDIT`
   (dodatkowo dodawanie/usuwanie pozycji, przez wyszukiwarkę `/equipment/search`).
-- **bez logowania** — wyłącznie jednolinijkowce PowerShella uruchamiane na komputerach:
+- **bez logowania** — wyłącznie jednolinijkowce (`powershell -c "irm … | iex"`, działają w cmd
+  i w PowerShellu) uruchamiane na komputerach:
   `/sprzet/api/start/<kod>` (onboarding), `/sprzet/api/odczyt/<kod>` (odczyt sprzętu)
   i `/sprzet/api/odczyt/<kod>/instaluj` (instalator odczytu cyklicznego). Chroni je
   krótkotrwały, losowy kod generowany w aplikacji; odczyt sprzętu i tak niczego nie zapisuje
@@ -63,7 +65,7 @@ wyszukiwarka pod ikoną lupy.
 ## Odczyt cykliczny
 
 Na karcie komputera („Włącz odczyt cykliczny”) albo w Narzędzia → Odczyt sprzętu aplikacja
-podaje polecenie do uruchomienia w Terminalu jako administrator; skrypt onboardingu instaluje
+podaje polecenie do uruchomienia w cmd albo Terminalu jako administrator; skrypt onboardingu instaluje
 odczyt cykliczny sam (opcja domyślnie włączona). Instalator zapisuje skrypt
 `C:\ProgramData\EwidencjaSprzetu\odczyt.ps1` (dostęp tylko SYSTEM i Administratorzy) i zadanie
 `EwidencjaSprzetu-Odczyt`: co tydzień w poniedziałek od 10:00 (z losowym opóźnieniem do 3 h),
@@ -183,8 +185,11 @@ demo, które czyszczą całą bazę (przy `NODE_ENV=production` skrypt odmawia d
 
 ### Konfiguracja nginx
 
-Reverse proxy z czystym passthroughem (bez przepisywania ścieżek — aplikacja
-sama jest świadoma prefiksu `/sprzet`, patrz `APP_BASE_PATH`):
+Reverse proxy z czystym passthroughem: nginx przekazuje adres bez zmian, a aplikacja sama
+obsługuje swój prefiks. Domyślnie to `/sprzet`; inny (np. `/sprzet-it`) ustawisz w
+`APP_BASE_PATH` w `ecosystem.config.js` i w `location` poniżej, bez przebudowy aplikacji.
+**`proxy_pass` nie może kończyć się ścieżką ani ukośnikiem**: `proxy_pass http://127.0.0.1:4000/;`
+obcina prefiks i aplikacja odpowiada „Cannot GET /” (w nowszej wersji: komunikatem, co poprawić).
 
 ```nginx
 server {
@@ -196,7 +201,7 @@ server {
         # bardziej na instalatory w katalogu onboardingu (limit aplikacji: 1 GB).
         client_max_body_size 1100m;
 
-        proxy_pass http://127.0.0.1:4000/sprzet/;
+        proxy_pass http://127.0.0.1:4000;
         proxy_http_version 1.1;
         # $http_host z portem — skrypty onboardingu i odczytu biorą z niego adres serwera
         proxy_set_header Host $http_host;
@@ -208,9 +213,8 @@ server {
 }
 ```
 
-Aplikacja będzie dostępna pod `http://(adres_ip)/sprzet`. Jeśli serwer ma TLS
-(zalecane nawet w sieci lokalnej), włącz też `COOKIE_SECURE=true` w
-`ecosystem.config.js`, inaczej przeglądarka nie wyśle ciasteczka sesji po HTTPS.
+Aplikacja będzie dostępna pod `http://(adres_ip)/sprzet`. HTTPS jest opcjonalny, patrz
+[Bezpieczeństwo](#bezpieczeństwo).
 
 ### Kopie zapasowe
 
@@ -295,10 +299,7 @@ docker compose run --rm --entrypoint sh sprzet-it -c 'K=/data/backups/<kopia> &&
 docker compose start sprzet-it
 ```
 
-**HTTPS / domena:** dopisz w `nginx/sprzet-it.conf` blok `listen 443 ssl` z certyfikatem (i port
-443 w `docker-compose.yml`) albo postaw przed maszyną osobne proxy (np. Nginx Proxy Manager),
-a w `.env` ustaw `COOKIE_SECURE=true`. Nagłówki `X-Forwarded-*` są uwzględniane, więc skrypty
-onboardingu i odczytu dostaną właściwy adres serwera.
+**HTTPS / domena:** opcjonalne, patrz [Bezpieczeństwo](#bezpieczeństwo).
 
 Lżejsza alternatywa bez Dockera: kontener LXC z Debianem i instalacja jak w sekcji
 „Wdrożenie na Ubuntu (PM2 + nginx)”.
@@ -308,6 +309,59 @@ Lżejsza alternatywa bez Dockera: kontener LXC z Debianem i instalacja jak w sek
 Docker Desktop otwórz nowe okno terminala (instalator dopisuje swoje narzędzia do `PATH`),
 inaczej budowanie kończy się błędem `docker-credential-desktop: executable file not found`.
 Usunięcie próby razem z danymi: `docker compose down -v`.
+
+## Bezpieczeństwo
+
+Aplikacja jest przeznaczona do sieci firmowej (LAN/VPN) i **nie powinna być wystawiana do
+internetu**. Domyślnie działa po zwykłym HTTP.
+
+**Limit logowania.** Po 5 błędach na parę login + adres IP albo 30 błędach z jednego adresu
+logowanie jest blokowane na 15 minut. To samo dotyczy kodów 2FA (5 błędów na konto).
+
+**Logowanie dwuskładnikowe (2FA).** Każdy włącza je sam w **Profilu** aplikacją typu Microsoft
+Authenticator i dostaje 8 jednorazowych kodów zapasowych. Sekret jest w bazie zaszyfrowany
+kluczem z `JWT_SECRET`, więc **zmiana `JWT_SECRET` unieważnia 2FA** wszystkich kont. Gdy ktoś
+straci telefon i kody, inny admin wyłączy mu 2FA w **Kontach aplikacji**. Gdy nikt nie może się
+zalogować, zostaje polecenie na serwerze:
+
+```bash
+docker compose exec sprzet-it node server/dist/skrypty/wylacz2fa.js <login>
+```
+
+W instalacji z PM2 to samo polecenie `node …`, z `DATABASE_URL` i `JWT_SECRET` z `ecosystem.config.js`.
+
+**HTTPS bez DNS-a (opcjonalnie).** Po HTTP hasła, sesje i skrypty uruchamiane jako administrator
+idą przez sieć jawnym tekstem, więc ktoś w tej samej sieci mógłby je podejrzeć lub podmienić.
+W Dockerze HTTPS włączają dwie linie w `.env`:
+
+```bash
+COMPOSE_FILE=docker-compose.yml:docker-compose.https.yml
+HTTPS_ADRES=192.168.1.50
+```
+
+Po `docker compose up -d --build` aplikacja działa pod `https://192.168.1.50/sprzet`, a HTTP dalej
+działa, więc zainstalowane agenty nie przestają wysyłać odczytów. Wyłączenie: usuń te linie i
+uruchom to samo polecenie. Gdy w firmie pojawi się DNS, dopisz nazwę po przecinku
+(`HTTPS_ADRES=192.168.1.50,sprzet.firma.local`).
+
+Certyfikat jest własny, więc komputery muszą mu zaufać. Raz na każdym komputerze, w cmd jako
+administrator:
+
+```bat
+curl -o %TEMP%\sprzet-ca.crt http://192.168.1.50/sprzet-ca.crt
+certutil -addstore -f Root %TEMP%\sprzet-ca.crt
+```
+
+Odcisk certyfikatu jest w `docker compose logs nginx`. Klucz certyfikatu głównego jest kasowany
+zaraz po użyciu, więc nawet po włamaniu na serwer nie da się nim podrobić innej strony. Certyfikat
+trzeba zainstalować ponownie po zmianie adresu i przy odnowieniu, czyli co ok. 2 lata.
+
+Bez Dockera certyfikat wygeneruje `sudo sh nginx/certyfikat.sh /etc/nginx/certy 192.168.1.50`;
+w nginx dodaj `listen 443 ssl` oraz `ssl_certificate`/`ssl_certificate_key` z tego katalogu.
+
+**Odczyt zabezpieczeń.** Antywirus, zapora, aktualizacje i administratorzy pojawiają się od wersji 2
+skryptu odczytu. Zainstalowane zadania cykliczne celowo nie aktualizują się same, więc na tych
+komputerach trzeba raz uruchomić instalator ponownie; Stan floty pokazuje, ilu to dotyczy.
 
 ## Zmienne środowiskowe
 
@@ -321,8 +375,9 @@ jest wtedy wymagany).
 | `PORT`           | port, na którym nasłuchuje Express                                 |
 | `DATABASE_URL`   | ścieżka do pliku SQLite (`file:...`)                                |
 | `JWT_SECRET`     | sekret do podpisywania sesji — **wygeneruj losowy przed produkcją** |
-| `COOKIE_SECURE`  | `true` wymaga HTTPS do wysyłania cookie sesji                       |
-| `APP_BASE_PATH`  | prefiks ścieżki za reverse proxy (domyślnie `/sprzet`)              |
+| `COOKIE_SECURE`  | `auto` (domyślnie): flaga Secure tylko dla połączeń po HTTPS        |
+| `TRUST_PROXY`    | komu ufać w `X-Forwarded-*`: `loopback` (domyślnie) albo liczba proxy (Docker: 1) |
+| `APP_BASE_PATH`  | prefiks adresu za reverse proxy (domyślnie `/sprzet`, np. `/sprzet-it`; pusty = katalog główny) — działa bez przebudowy frontendu |
 | `BACKUP_DIR`     | katalog kopii zapasowych (domyślnie `server/backups`)               |
 | `BACKUP_RETENTION_DAYS` | ile dni przechowywać kopie (domyślnie 30)                    |
 | `BACKUP_HOUR`    | godzina automatycznej kopii, czas lokalny (domyślnie 2)             |

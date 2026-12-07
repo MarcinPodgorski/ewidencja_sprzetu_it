@@ -1,16 +1,15 @@
 import { COMPUTER_TYPE_LABELS, SYSTEM_OPERACYJNY_LABELS, type ComputerType, type PoleOdczytu, type SystemOperacyjny } from 'shared';
-import { apiUrl } from '../../lib/api';
+import { komendaSkryptu } from '../../lib/komendaSkryptu';
 import type { OdczytSprzetu } from '../../types/entities';
 
-/** Jednolinijkowiec do wklejenia w PowerShellu na komputerze (adres serwera z paska przeglądarki,
- *  tak jak przy onboardingu — komputer w tej samej sieci widzi aplikację pod tym samym adresem). */
+/** Jednolinijkowiec do wklejenia w cmd albo PowerShellu na komputerze. */
 export function komendaOdczytu(kod: string): string {
-  return `irm ${window.location.origin}${apiUrl(`/odczyt/${kod}`)} | iex`;
+  return komendaSkryptu(`/odczyt/${kod}`);
 }
 
 /** Instalator odczytu cyklicznego — ten sam kod, ale uruchamiany jako administrator. */
 export function komendaOdczytuCyklicznego(kod: string): string {
-  return `irm ${window.location.origin}${apiUrl(`/odczyt/${kod}/instaluj`)} | iex`;
+  return komendaSkryptu(`/odczyt/${kod}/instaluj`);
 }
 
 export function StatusOdczytuBadge({ odczyt }: { odczyt: Pick<OdczytSprzetu, 'status' | 'zastapiony'> }) {

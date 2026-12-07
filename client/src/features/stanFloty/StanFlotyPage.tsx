@@ -5,6 +5,7 @@ import { Eye, EyeOff } from 'lucide-react';
 import {
   EQUIPMENT_API_SEGMENT,
   EQUIPMENT_TYPE_LABELS,
+  SEKCJE_STANU_FLOTY,
   SYSTEM_OPERACYJNY_LABELS,
   type SekcjaStanuFloty,
   type SystemOperacyjny,
@@ -26,12 +27,21 @@ interface Komputer {
 }
 
 interface StanFloty {
-  progi: { dniOdczytu: number; dniGwarancji: number; latWymiany: number };
+  progi: { dniOdczytu: number; dniGwarancji: number; latWymiany: number; dniAktualizacji: number };
   /** Sekcje, których dział IT nie śledzi — nie są pokazywane ani liczone na pulpicie. */
   ukryteSekcje: SekcjaStanuFloty[];
-  podsumowanie: { komputery: number; zAktualnymOdczytem: number; zOdczytemCyklicznym: number };
+  podsumowanie: {
+    komputery: number;
+    zAktualnymOdczytem: number;
+    zOdczytemCyklicznym: number;
+    zeStarymSkryptem: number;
+  };
   windows10: Komputer[];
   bitlocker: (Komputer & { stan: string; odczytId: number; odczytAt: string })[];
+  antywirus: (Komputer & { stan: string; produkty: string; odczytId: number; odczytAt: string })[];
+  zapora: (Komputer & { profile: string[]; odczytId: number; odczytAt: string })[];
+  aktualizacje: (Komputer & { ostatnia: string; dni: number; odczytId: number; odczytAt: string })[];
+  administratorzy: (Komputer & { konto: string; czlonkowie: string[]; odczytId: number; odczytAt: string })[];
   entraId: (Komputer & { stan: string; odczytId: number; odczytAt: string })[];
   gwarancje: {
     sprzetTyp: 'KOMPUTER' | 'TELEFON' | 'DRUKARKA';
@@ -152,6 +162,10 @@ function Sekcja({
 const NAZWY_SEKCJI: Record<SekcjaStanuFloty, string> = {
   windows10: 'Windows 10 bez wsparcia',
   bitlocker: 'Dysk bez szyfrowania (BitLocker)',
+  antywirus: 'Antywirus wyłączony lub nieaktualny',
+  zapora: 'Zapora wyłączona',
+  aktualizacje: 'Dawno bez aktualizacji Windows',
+  administratorzy: 'Użytkownik z prawami administratora',
   entraId: 'Windows Pro bez Microsoft Entra ID',
   gwarancje: 'Kończące się gwarancje',
   doWymiany: 'Komputery do wymiany (wiek)',
@@ -162,6 +176,24 @@ const STAN_BITLOCKERA: Record<string, string> = {
   WYLACZONY: 'wyłączony',
   WSTRZYMANY: 'wstrzymany (ochrona wyłączona)',
 };
+
+const STAN_ANTYWIRUSA: Record<string, string> = {
+  BRAK_AKTYWNEGO: 'wyłączony',
+  NIEAKTUALNY: 'nieaktualne definicje',
+};
+
+const PROFILE_ZAPORY: Record<string, string> = {
+  Domain: 'domenowy',
+  Private: 'prywatny',
+  Public: 'publiczny',
+};
+
+/** Link do odczytu, z którego pochodzi informacja. */
+const linkOdczytu = (k: { odczytId: number; odczytAt: string }) => (
+  <Link to={`/odczyty/${k.odczytId}`} className="text-xs text-indigo-600 dark:text-indigo-400">
+    {formatujDate(k.odczytAt)}
+  </Link>
+);
 
 const STAN_ENTRA: Record<string, string> = {
   BRAK: 'nie jest dołączony',
@@ -210,8 +242,17 @@ export function StanFlotyPage() {
         </p>
       )}
 
-      {stan.ukryteSekcje.length < 6 && (
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
+      {p.zeStarymSkryptem > 0 && (
+        <p className="rounded-md bg-sky-50 px-4 py-3 text-sm text-sky-800 dark:bg-sky-500/10 dark:text-sky-200">
+          {p.zeStarymSkryptem}{' '}
+          {odmiana(p.zeStarymSkryptem, ['komputer ma', 'komputery mają', 'komputerów ma'])} odczyt ze starszej wersji skryptu,
+          bez antywirusa, zapory, aktualizacji i administratorów. Uruchom odczyt ponownie, a odczyt cykliczny zainstaluj
+          jeszcze raz: zadanie na komputerze nie aktualizuje się samo.
+        </p>
+      )}
+
+      {stan.ukryteSekcje.length < SEKCJE_STANU_FLOTY.length && (
+        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
           {widoczna('windows10') && (
             <Kafelek
               kotwica="windows10"
@@ -226,6 +267,31 @@ export function StanFlotyPage() {
               liczba={stan.bitlocker.length}
               etykieta="Dysk bez szyfrowania"
               powazne
+            />
+          )}
+          {widoczna('antywirus') && (
+            <Kafelek
+              kotwica="antywirus"
+              liczba={stan.antywirus.length}
+              etykieta="Antywirus wyłączony lub stary"
+              powazne
+            />
+          )}
+          {widoczna('zapora') && (
+            <Kafelek kotwica="zapora" liczba={stan.zapora.length} etykieta="Zapora wyłączona" powazne />
+          )}
+          {widoczna('aktualizacje') && (
+            <Kafelek
+              kotwica="aktualizacje"
+              liczba={stan.aktualizacje.length}
+              etykieta={`Bez aktualizacji ${progi.dniAktualizacji}+ dni`}
+            />
+          )}
+          {widoczna('administratorzy') && (
+            <Kafelek
+              kotwica="administratorzy"
+              liczba={stan.administratorzy.length}
+              etykieta="Użytkownik jest adminem"
             />
           )}
           {widoczna('entraId') && (
@@ -304,6 +370,96 @@ export function StanFlotyPage() {
                   {formatujDate(k.odczytAt)}
                 </Link>
               </td>
+            </tr>
+          ))}
+        </Sekcja>
+      )}
+
+      {widoczna('antywirus') && (
+        <Sekcja
+          kotwica="antywirus"
+          onUkryj={ukryj('antywirus')}
+          zajete={zajete}
+          tytul="Antywirus wyłączony lub nieaktualny"
+          opis="Według Centrum zabezpieczeń Windows żaden antywirus nie działa albo ma stare definicje. Liczą się też programy innych firm, np. ESET."
+          pusta={stan.antywirus.length === 0}
+          naglowki={['Komputer', 'Program', 'Stan', 'Użytkownik', 'Odczyt']}
+        >
+          {stan.antywirus.map((k) => (
+            <tr key={k.id}>
+              <td>{linkKomputera(k)}</td>
+              <td>{k.produkty || '—'}</td>
+              <td className="text-red-600 dark:text-red-400">{STAN_ANTYWIRUSA[k.stan] ?? k.stan}</td>
+              <td>{osoba(k)}</td>
+              <td className="whitespace-nowrap">{linkOdczytu(k)}</td>
+            </tr>
+          ))}
+        </Sekcja>
+      )}
+
+      {widoczna('zapora') && (
+        <Sekcja
+          kotwica="zapora"
+          onUkryj={ukryj('zapora')}
+          zajete={zajete}
+          tytul="Zapora wyłączona"
+          opis="Zapora Windows jest wyłączona w co najmniej jednym profilu sieci, a komputer nie ma aktywnej zapory innej firmy. Najgroźniejszy jest profil publiczny, czyli obce Wi-Fi."
+          pusta={stan.zapora.length === 0}
+          naglowki={['Komputer', 'Wyłączone profile', 'Użytkownik', 'Odczyt']}
+        >
+          {stan.zapora.map((k) => (
+            <tr key={k.id}>
+              <td>{linkKomputera(k)}</td>
+              <td className="text-red-600 dark:text-red-400">
+                {k.profile.map((n) => PROFILE_ZAPORY[n] ?? n).join(', ')}
+              </td>
+              <td>{osoba(k)}</td>
+              <td className="whitespace-nowrap">{linkOdczytu(k)}</td>
+            </tr>
+          ))}
+        </Sekcja>
+      )}
+
+      {widoczna('aktualizacje') && (
+        <Sekcja
+          kotwica="aktualizacje"
+          onUkryj={ukryj('aktualizacje')}
+          zajete={zajete}
+          tytul={`Bez aktualizacji Windows od ponad ${progi.dniAktualizacji} dni`}
+          opis="Microsoft wydaje poprawki bezpieczeństwa co miesiąc, więc taka przerwa zwykle oznacza, że aktualizacje nie działają albo czekają na restart."
+          pusta={stan.aktualizacje.length === 0}
+          naglowki={['Komputer', 'Ostatnia aktualizacja', 'Przerwa', 'Użytkownik', 'Odczyt']}
+        >
+          {stan.aktualizacje.map((k) => (
+            <tr key={k.id}>
+              <td>{linkKomputera(k)}</td>
+              <td>{new Date(k.ostatnia).toLocaleDateString('pl-PL')}</td>
+              <td className="text-amber-700 dark:text-amber-400">
+                {k.dni} {odmiana(k.dni, ['dzień', 'dni', 'dni'])}
+              </td>
+              <td>{osoba(k)}</td>
+              <td className="whitespace-nowrap">{linkOdczytu(k)}</td>
+            </tr>
+          ))}
+        </Sekcja>
+      )}
+
+      {widoczna('administratorzy') && (
+        <Sekcja
+          kotwica="administratorzy"
+          onUkryj={ukryj('administratorzy')}
+          zajete={zajete}
+          tytul="Użytkownik z prawami administratora"
+          opis="Osoba zalogowana w chwili odczytu należy do lokalnych Administratorów, więc złośliwy program uruchomiony z jej konta może przejąć cały komputer. Konta IT też tu trafią — tę sekcję możesz ukryć."
+          pusta={stan.administratorzy.length === 0}
+          naglowki={['Komputer', 'Zalogowane konto', 'Wszyscy administratorzy', 'Odczyt']}
+        >
+          {stan.administratorzy.map((k) => (
+            <tr key={k.id}>
+              <td>{linkKomputera(k)}</td>
+              <td className="text-amber-700 dark:text-amber-400">{k.konto}</td>
+              <td className="text-xs text-gray-500 dark:text-gray-400">{k.czlonkowie.join(', ')}</td>
+              <td className="whitespace-nowrap">{linkOdczytu(k)}</td>
             </tr>
           ))}
         </Sekcja>

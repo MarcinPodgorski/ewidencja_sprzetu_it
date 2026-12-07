@@ -1,4 +1,6 @@
-const API_BASE = '/sprzet/api';
+import { BAZA } from './baza';
+
+const API_BASE = `${BAZA}/api`;
 
 export class ApiError extends Error {
   constructor(

@@ -37,6 +37,8 @@ export interface NavItem {
 export interface NavGroup {
   title: string;
   items: NavItem[];
+  /** Grupa przypięta na dole menu, osobno od ewidencji (konta i dostęp do samej aplikacji). */
+  naDole?: boolean;
 }
 
 export const NAV_GROUPS: NavGroup[] = [
@@ -44,7 +46,7 @@ export const NAV_GROUPS: NavGroup[] = [
     title: 'Ogólne',
     items: [
       { to: '/', label: 'Pulpit', icon: LayoutDashboard, slowa: 'strona główna start' },
-      { to: '/stan-floty', label: 'Stan floty', icon: ShieldCheck, adminOnly: true, slowa: 'bitlocker windows 10 entra gwarancje wymiana' },
+      { to: '/stan-floty', label: 'Stan floty', icon: ShieldCheck, adminOnly: true, slowa: 'bitlocker windows 10 entra gwarancje wymiana antywirus zapora firewall aktualizacje administratorzy' },
       { to: '/equipment-lists', label: 'Spisy sprzętu', icon: ClipboardList, slowa: 'listy' },
     ],
   },
@@ -67,7 +69,6 @@ export const NAV_GROUPS: NavGroup[] = [
       { to: '/employees', label: 'Pracownicy', icon: Users, adminOnly: true, slowa: 'osoby użytkownicy' },
       { to: '/faktury', label: 'Faktury', icon: Receipt, adminOnly: true, slowa: 'zakupy ksef' },
       { to: '/departments', label: 'Działy', icon: Building2, adminOnly: true },
-      { to: '/app-users', label: 'Konta aplikacji', icon: KeyRound, adminOnly: true, slowa: 'loginy hasła uprawnienia' },
       { to: '/kopie', label: 'Kopie zapasowe', icon: DatabaseBackup, adminOnly: true, slowa: 'backup' },
     ],
   },
@@ -80,6 +81,19 @@ export const NAV_GROUPS: NavGroup[] = [
       { to: '/etykiety', label: 'Etykiety QR', icon: QrCode, adminOnly: true, slowa: 'naklejki kody' },
       { to: '/protocols/new', label: 'Protokół przekazania', icon: FileSignature, adminOnly: true, slowa: 'pdf' },
       { to: '/import', label: 'Import z Excela', icon: FileSpreadsheet, adminOnly: true, slowa: 'csv arkusz wczytaj' },
+    ],
+  },
+  {
+    title: 'Użytkownicy',
+    naDole: true,
+    items: [
+      {
+        to: '/app-users',
+        label: 'Konta aplikacji',
+        icon: KeyRound,
+        adminOnly: true,
+        slowa: 'użytkownicy loginy hasła uprawnienia 2fa',
+      },
     ],
   },
 ];

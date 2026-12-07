@@ -19,8 +19,8 @@ module.exports = {
         PORT: 4000,
         DATABASE_URL: 'file:/var/lib/sprzet-it/sprzet.db',
         JWT_SECRET: 'ZMIEN_MNIE_NA_LOSOWY_SEKRET_PRZED_WDROZENIEM',
-        COOKIE_SECURE: 'false',
-        APP_BASE_PATH: '/sprzet',
+        COOKIE_SECURE: 'auto', // Secure tylko po HTTPS — działa i po HTTP, i po HTTPS
+        APP_BASE_PATH: '/sprzet', // ten sam prefiks co w `location` nginx (np. '/sprzet-it')
         BACKUP_DIR: '/var/backups/sprzet-it',
         BACKUP_RETENTION_DAYS: '30',
         BACKUP_HOUR: '2',

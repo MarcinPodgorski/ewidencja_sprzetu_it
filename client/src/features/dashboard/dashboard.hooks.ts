@@ -23,7 +23,17 @@ export interface DashboardStats {
     /** Opis problemu z kopiami zapasowymi (brak świeżej kopii, nieudana próba) albo null. */
     problemKopii: string | null;
     /** Liczniki ze Stanu floty (bez „bez odczytu” — to informacja, nie problem). */
-    stanFloty: { windows10: number; bitlocker: number; entraId: number; gwarancje: number; doWymiany: number };
+    stanFloty: {
+      windows10: number;
+      bitlocker: number;
+      antywirus: number;
+      zapora: number;
+      aktualizacje: number;
+      administratorzy: number;
+      entraId: number;
+      gwarancje: number;
+      doWymiany: number;
+    };
   };
   kopie: { ostatnia: string | null; automatyczne: boolean };
 }

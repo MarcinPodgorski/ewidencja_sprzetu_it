@@ -28,10 +28,15 @@ export function useUniewaznijKodOdczytu() {
   });
 }
 
-export function useOdczyty(filtry: { status?: StatusOdczytu; computerId?: number } = {}) {
+export function useOdczyty(
+  filtry: { status?: StatusOdczytu; computerId?: number; kodId?: number } = {},
+  opcje: { wlaczone?: boolean; odswiezanieMs?: number } = {},
+) {
   return useQuery({
-    queryKey: ['odczyty', 'lista', filtry.status ?? null, filtry.computerId ?? null],
+    queryKey: ['odczyty', 'lista', filtry.status ?? null, filtry.computerId ?? null, filtry.kodId ?? null],
     queryFn: () => api.get<{ items: OdczytSprzetu[] }>('/odczyty', filtry).then((r) => r.items),
+    enabled: opcje.wlaczone,
+    refetchInterval: opcje.odswiezanieMs,
   });
 }
 

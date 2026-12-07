@@ -5,7 +5,7 @@ import { useAuth } from '../auth/AuthContext';
 import { PaletaWyszukiwania, SKROT_SZUKANIA } from '../features/szukaj/PaletaWyszukiwania';
 import { ApiError } from '../lib/api';
 import { Backdrop } from './Backdrop';
-import { grupyDlaRoli } from './nawigacja';
+import { grupyDlaRoli, type NavGroup } from './nawigacja';
 import { ThemeToggle } from './ThemeToggle';
 
 function inicjaly(imie?: string, nazwisko?: string): string {
@@ -20,10 +20,53 @@ function Logo() {
   );
 }
 
+function GrupaMenu({ group }: { group: NavGroup }) {
+  return (
+    <div>
+      <p className="px-2.5 text-[11px] font-semibold uppercase tracking-wider text-gray-400 dark:text-gray-500">
+        {group.title}
+      </p>
+      <div className="mt-1 space-y-0.5">
+        {group.items.map((item) => (
+          <NavLink
+            key={item.to}
+            to={item.to}
+            end={item.to === '/'}
+            className={({ isActive }) =>
+              `group relative flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm font-medium transition duration-200 active:scale-[0.98] lg:py-1.5 ${
+                isActive
+                  ? 'bg-gradient-to-r from-indigo-500/15 to-violet-500/5 text-indigo-700 dark:from-indigo-400/20 dark:to-violet-400/5 dark:text-indigo-200'
+                  : 'text-gray-600 hover:translate-x-0.5 hover:bg-gray-900/[0.04] hover:text-gray-900 dark:text-gray-400 dark:hover:bg-white/5 dark:hover:text-gray-100'
+              }`
+            }
+          >
+            {({ isActive }) => (
+              <>
+                {isActive && (
+                  <span className="absolute inset-y-1.5 left-0 w-[3px] rounded-full bg-gradient-to-b from-indigo-500 to-violet-500 animate-fade-in" />
+                )}
+                <item.icon
+                  className={`h-4 w-4 shrink-0 transition-colors duration-200 ${
+                    isActive
+                      ? 'text-indigo-600 dark:text-indigo-300'
+                      : 'text-gray-400 group-hover:text-indigo-500 dark:text-gray-500 dark:group-hover:text-indigo-300'
+                  }`}
+                />
+                {item.label}
+              </>
+            )}
+          </NavLink>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 export function Layout() {
   const { user, logout } = useAuth();
   const location = useLocation();
   const admin = user?.rola === 'ADMIN';
+  const grupy = grupyDlaRoli(user?.rola);
   const [paleta, setPaleta] = useState(false);
   // Na telefonie i wąskim oknie menu jest wysuwane (poniżej lg), na szerokim ekranie stale widoczne.
   const [menu, setMenu] = useState(false);
@@ -100,46 +143,17 @@ export function Layout() {
         </div>
 
         <nav className="flex-1 space-y-6 overflow-y-auto overscroll-contain px-3 pb-6 pt-2">
-          {grupyDlaRoli(user?.rola).map((group) => (
-            <div key={group.title}>
-              <p className="px-2.5 text-[11px] font-semibold uppercase tracking-wider text-gray-400 dark:text-gray-500">
-                {group.title}
-              </p>
-              <div className="mt-1 space-y-0.5">
-                {group.items.map((item) => (
-                  <NavLink
-                    key={item.to}
-                    to={item.to}
-                    end={item.to === '/'}
-                    className={({ isActive }) =>
-                      `group relative flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm font-medium transition duration-200 active:scale-[0.98] lg:py-1.5 ${
-                        isActive
-                          ? 'bg-gradient-to-r from-indigo-500/15 to-violet-500/5 text-indigo-700 dark:from-indigo-400/20 dark:to-violet-400/5 dark:text-indigo-200'
-                          : 'text-gray-600 hover:translate-x-0.5 hover:bg-gray-900/[0.04] hover:text-gray-900 dark:text-gray-400 dark:hover:bg-white/5 dark:hover:text-gray-100'
-                      }`
-                    }
-                  >
-                    {({ isActive }) => (
-                      <>
-                        {isActive && (
-                          <span className="absolute inset-y-1.5 left-0 w-[3px] rounded-full bg-gradient-to-b from-indigo-500 to-violet-500 animate-fade-in" />
-                        )}
-                        <item.icon
-                          className={`h-4 w-4 shrink-0 transition-colors duration-200 ${
-                            isActive
-                              ? 'text-indigo-600 dark:text-indigo-300'
-                              : 'text-gray-400 group-hover:text-indigo-500 dark:text-gray-500 dark:group-hover:text-indigo-300'
-                          }`}
-                        />
-                        {item.label}
-                      </>
-                    )}
-                  </NavLink>
-                ))}
-              </div>
-            </div>
+          {grupy.filter((g) => !g.naDole).map((group) => (
+            <GrupaMenu key={group.title} group={group} />
           ))}
         </nav>
+        {grupy.some((g) => g.naDole) && (
+          <div className="space-y-4 border-t border-gray-900/[0.06] px-3 py-3 dark:border-white/5">
+            {grupy.filter((g) => g.naDole).map((group) => (
+              <GrupaMenu key={group.title} group={group} />
+            ))}
+          </div>
+        )}
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">

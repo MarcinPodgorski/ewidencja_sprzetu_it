@@ -88,6 +88,14 @@ model AppUser {
   hasloHash String
   rola      String // AppUserRole: 'ADMIN' | 'USER'
   aktywny   Boolean  @default(true)
+  /// Logowanie dwuskładnikowe (TOTP): sekret zaszyfrowany kluczem z JWT_SECRET; bez daty
+  /// włączenia = konfiguracja rozpoczęta, ale niepotwierdzona kodem.
+  totpSekret       String?
+  totpWlaczonoAt   DateTime?
+  /// Ostatni użyty 30-sekundowy krok — ten sam kod nie zadziała drugi raz.
+  totpOstatniKrok  Int?
+  /// JSON: skróty SHA-256 niewykorzystanych kodów zapasowych.
+  totpKodyZapasowe String?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 

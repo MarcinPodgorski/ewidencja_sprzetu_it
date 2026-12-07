@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useNavigate, useParams } from 'react-router-dom';
@@ -8,7 +8,17 @@ import { ApiError } from '../../lib/api';
 import { groszeToPln, plnToGrosze, plnToGroszeOrNull } from '../../lib/money';
 import type { EquipmentLike, EquipmentTypeConfig } from './types';
 
-export function EquipmentFormPage<T extends EquipmentLike>({ config }: { config: EquipmentTypeConfig<T> }) {
+export function EquipmentFormPage<T extends EquipmentLike>({
+  config,
+  przedFormularzem,
+  ukryjFormularz = false,
+}: {
+  config: EquipmentTypeConfig<T>;
+  /** Treść między nagłówkiem a formularzem (np. przełącznik „ręcznie / ze skryptu”). */
+  przedFormularzem?: ReactNode;
+  /** Formularz zostaje zamontowany, więc po powrocie do niego wpisane dane nie giną. */
+  ukryjFormularz?: boolean;
+}) {
   const { id } = useParams();
   const isEdit = Boolean(id);
   const numId = Number(id);
@@ -71,77 +81,80 @@ export function EquipmentFormPage<T extends EquipmentLike>({ config }: { config:
         title={isEdit ? `Edycja: ${config.singular}` : `Nowy: ${config.singular}`}
         backTo={config.routeBase}
       />
-      <form onSubmit={handleSubmit(onSubmit)} className="card grid grid-cols-1 gap-4 sm:grid-cols-2">
-        {config.formFields.map((f) => {
-          const registration = register(
-            f.name,
-            f.displayFormat === 'money'
-              ? { setValueAs: f.required ? plnToGrosze : plnToGroszeOrNull }
-              : f.type === 'number'
-                ? { valueAsNumber: true }
-                : undefined,
-          );
-          const error = (errors as Record<string, { message?: string }>)[f.name] as
-            | { message?: string }
-            | undefined;
+      {przedFormularzem}
+      <div hidden={ukryjFormularz}>
+        <form onSubmit={handleSubmit(onSubmit)} className="card grid grid-cols-1 gap-4 sm:grid-cols-2">
+          {config.formFields.map((f) => {
+            const registration = register(
+              f.name,
+              f.displayFormat === 'money'
+                ? { setValueAs: f.required ? plnToGrosze : plnToGroszeOrNull }
+                : f.type === 'number'
+                  ? { valueAsNumber: true }
+                  : undefined,
+            );
+            const error = (errors as Record<string, { message?: string }>)[f.name] as
+              | { message?: string }
+              | undefined;
 
-          if (f.type === 'select') {
-            return (
-              <SelectField
-                key={f.name}
-                label={f.label}
-                registration={registration}
-                options={f.options ?? []}
-                error={error as never}
-                required={f.required}
-                placeholder="Wybierz…"
-              />
-            );
-          }
-          if (f.type === 'checkbox') {
-            return (
-              <div key={f.name} className="sm:col-span-2">
-                <CheckboxField label={f.label} registration={registration} />
-              </div>
-            );
-          }
-          if (f.type === 'textarea') {
-            return (
-              <div key={f.name} className="sm:col-span-2">
-                <TextareaField
+            if (f.type === 'select') {
+              return (
+                <SelectField
+                  key={f.name}
                   label={f.label}
                   registration={registration}
+                  options={f.options ?? []}
                   error={error as never}
-                  placeholder={f.placeholder}
+                  required={f.required}
+                  placeholder="Wybierz…"
                 />
-              </div>
+              );
+            }
+            if (f.type === 'checkbox') {
+              return (
+                <div key={f.name} className="sm:col-span-2">
+                  <CheckboxField label={f.label} registration={registration} />
+                </div>
+              );
+            }
+            if (f.type === 'textarea') {
+              return (
+                <div key={f.name} className="sm:col-span-2">
+                  <TextareaField
+                    label={f.label}
+                    registration={registration}
+                    error={error as never}
+                    placeholder={f.placeholder}
+                  />
+                </div>
+              );
+            }
+            return (
+              <TextField
+                key={f.name}
+                label={f.label}
+                type={f.type === 'number' ? 'number' : f.type === 'date' ? 'date' : 'text'}
+                step={f.displayFormat === 'money' ? '0.01' : undefined}
+                registration={registration}
+                error={error as never}
+                placeholder={f.displayFormat === 'money' ? '0.00' : f.placeholder}
+                required={f.required}
+              />
             );
-          }
-          return (
-            <TextField
-              key={f.name}
-              label={f.label}
-              type={f.type === 'number' ? 'number' : f.type === 'date' ? 'date' : 'text'}
-              step={f.displayFormat === 'money' ? '0.01' : undefined}
-              registration={registration}
-              error={error as never}
-              placeholder={f.displayFormat === 'money' ? '0.00' : f.placeholder}
-              required={f.required}
-            />
-          );
-        })}
+          })}
 
-        {rootError && <p className="field-error sm:col-span-2">{rootError.message}</p>}
+          {rootError && <p className="field-error sm:col-span-2">{rootError.message}</p>}
 
-        <div className="flex justify-end gap-2 sm:col-span-2">
-          <button type="button" className="btn-secondary" onClick={() => navigate(config.routeBase)}>
-            Anuluj
-          </button>
-          <button type="submit" className="btn-primary" disabled={isSubmitting}>
-            {isSubmitting ? 'Zapisywanie…' : 'Zapisz'}
-          </button>
-        </div>
-      </form>
+          <div className="flex justify-end gap-2 sm:col-span-2">
+            <button type="button" className="btn-secondary" onClick={() => navigate(config.routeBase)}>
+              Anuluj
+            </button>
+            <button type="submit" className="btn-primary" disabled={isSubmitting}>
+              {isSubmitting ? 'Zapisywanie…' : 'Zapisz'}
+            </button>
+          </div>
+        </form>
+      </div>
     </div>
   );
 }

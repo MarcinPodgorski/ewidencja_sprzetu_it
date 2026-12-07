@@ -46,6 +46,7 @@ import { SkanPage } from './features/inwentaryzacje/SkanPage';
 import { KopiePage } from './features/kopie/KopiePage';
 import { StanFlotyPage } from './features/stanFloty/StanFlotyPage';
 import { ImportPage } from './features/import/ImportPage';
+import { NowyKomputerPage } from './features/odczyty/NowyKomputerPage';
 
 export default function App() {
   return (
@@ -67,7 +68,7 @@ export default function App() {
           <Route element={<ProtectedRoute roles={['ADMIN']} />}>
             {/* Komputery */}
             <Route path="/computers" element={<EquipmentListPage config={computerConfig} />} />
-            <Route path="/computers/new" element={<EquipmentFormPage config={computerConfig} />} />
+            <Route path="/computers/new" element={<NowyKomputerPage />} />
             <Route path="/computers/:id" element={<EquipmentDetailPage config={computerConfig} />} />
             <Route path="/computers/:id/edit" element={<EquipmentFormPage config={computerConfig} />} />
             <Route path="/computers/:id/onboarding" element={<OnboardingFormPage />} />

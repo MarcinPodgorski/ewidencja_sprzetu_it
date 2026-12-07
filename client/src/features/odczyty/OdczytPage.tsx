@@ -425,6 +425,25 @@ function SzczegolyOdczytu({ dane }: { dane: DaneOdczytu }) {
           <Wiersz etykieta="BitLocker (dysk systemowy)">
             <span className={bitlocker?.klasa}>{bitlocker?.tekst ?? dane.bitlocker ?? 'nie odczytano'}</span>
           </Wiersz>
+          <Wiersz etykieta="Antywirus">
+            {dane.antywirus.length > 0
+              ? dane.antywirus
+                  .map((a) => `${a.nazwa ?? '?'} (${!a.wlaczony ? 'wyłączony' : a.aktualny ? 'działa' : 'stare definicje'})`)
+                  .join(', ')
+              : 'nie odczytano'}
+          </Wiersz>
+          <Wiersz etykieta="Zapora Windows">
+            {dane.zapora.length > 0
+              ? dane.zapora.map((z) => `${z.profil ?? '?'}: ${z.wlaczona ? 'wł.' : 'wył.'}`).join(', ')
+              : 'nie odczytano'}
+            {dane.zaporyInne.length > 0 && ` · inna zapora: ${dane.zaporyInne.join(', ')}`}
+          </Wiersz>
+          <Wiersz etykieta="Ostatnia aktualizacja">
+            {dane.ostatniaAktualizacja ? new Date(dane.ostatniaAktualizacja).toLocaleDateString('pl-PL') : 'nie odczytano'}
+          </Wiersz>
+          <Wiersz etykieta="Administratorzy">
+            {dane.administratorzy.length > 0 ? dane.administratorzy.join(', ') : 'nie odczytano'}
+          </Wiersz>
         </dl>
         <div className="space-y-4 text-sm">
           <Lista tytul="Karty sieciowe" pusta={dane.karty.length === 0}>

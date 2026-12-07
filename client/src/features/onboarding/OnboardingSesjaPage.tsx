@@ -112,8 +112,8 @@ export function OnboardingSesjaPage() {
                 szyfrowania dysku). Jeśli kreator zapyta o nazwę urządzenia, wpisz {kod(k.nazwaKomputera)}.
               </Krok>
               <Krok numer={2}>
-                Kliknij prawym przyciskiem <strong>Start</strong> → <strong>Terminal (administrator)</strong> i wpisz polecenie z
-                ramki powyżej.
+                Kliknij prawym przyciskiem <strong>Start</strong> → <strong>Terminal (administrator)</strong> (albo cmd jako administrator) i wpisz
+                polecenie z ramki powyżej.
               </Krok>
               <Krok numer={3}>
                 Skrypt pokaże, co zrobi, i poprosi o potwierdzenie. Potem zapyta o <strong>hasło początkowe</strong> dla konta{' '}
@@ -140,8 +140,8 @@ export function OnboardingSesjaPage() {
                 wpisz {kod(k.nazwaKomputera)}.
               </Krok>
               <Krok numer={2}>
-                Kliknij prawym przyciskiem <strong>Start</strong> → <strong>Terminal (administrator)</strong> i wpisz polecenie z
-                ramki powyżej.
+                Kliknij prawym przyciskiem <strong>Start</strong> → <strong>Terminal (administrator)</strong> (albo cmd jako administrator) i wpisz
+                polecenie z ramki powyżej.
               </Krok>
               <Krok numer={3}>Skrypt pokaże, co zrobi, i poprosi o potwierdzenie. Na koniec zrestartuj komputer.</Krok>
               <Krok numer={4}>

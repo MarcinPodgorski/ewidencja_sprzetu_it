@@ -40,10 +40,13 @@ import { importRouter } from './modules/import/import.routes';
 export function createApp(): Express {
   const app = express();
   app.disable('x-powered-by');
+  app.set('trust proxy', env.TRUST_PROXY);
 
   // CSP wyłączone: to prosty wewnętrzny SPA serwowany z tej samej domeny co API
   // (bez zewnętrznych skryptów/CDN) — helmet i tak daje pozostałe nagłówki bezpieczeństwa.
-  app.use(helmet({ contentSecurityPolicy: false }));
+  // HSTS wyłączone: aplikacja ma działać także po zwykłym HTTP w sieci firmowej, a ten nagłówek
+  // na pół roku zablokowałby przeglądarce powrót z HTTPS na HTTP.
+  app.use(helmet({ contentSecurityPolicy: false, strictTransportSecurity: false }));
   app.use(express.json({ limit: '2mb' }));
   app.use(cookieParser());
 
@@ -96,13 +99,44 @@ export function createApp(): Express {
 
   app.use(`${env.APP_BASE_PATH}/api`, apiRouter);
 
-  // Statyczny build klienta (React SPA) — pojawia się po `npm run build:client` (Faza 4+).
-  // W dev bez builda ta gałąź jest pomijana (frontend serwowany osobno przez Vite dev server).
+  // Statyczny build klienta (React SPA) — pojawia się po `npm run build:client`. W dev bez
+  // builda ta gałąź jest pomijana (frontend serwowany osobno przez Vite dev server).
+  const baza = env.APP_BASE_PATH;
   const clientDist = path.resolve(__dirname, '../../client/dist');
-  if (fs.existsSync(clientDist)) {
-    app.use(env.APP_BASE_PATH, express.static(clientDist));
-    app.get(`${env.APP_BASE_PATH}/*`, (_req, res) => {
-      res.sendFile(path.join(clientDist, 'index.html'));
+  if (fs.existsSync(path.join(clientDist, 'index.html'))) {
+    // Build ma w index.html znacznik zamiast prefiksu (client/vite.config.ts) — tu wstawiamy
+    // APP_BASE_PATH, więc zmiana adresu aplikacji nie wymaga przebudowy frontendu.
+    const indexHtml = fs
+      .readFileSync(path.join(clientDist, 'index.html'), 'utf8')
+      .replaceAll('/__SPRZET_BAZA__/', `${baza}/`)
+      .replace('<head>', `<head><script>window.__SPRZET_BAZA__=${JSON.stringify(baza)}</script>`);
+    const wyslijIndex = (_req: express.Request, res: express.Response) => {
+      res.setHeader('Cache-Control', 'no-cache');
+      res.type('html').send(indexHtml);
+    };
+    // Express nie rozróżnia końcowego „/”, więc sprawdzamy dosłowny adres — inaczej pętla przekierowań.
+    if (baza) {
+      app.get(baza, (req, res, next) => {
+        if (req.originalUrl.split('?')[0] !== baza) return next();
+        res.redirect(`${baza}/`);
+      });
+    }
+    app.use(baza || '/', express.static(clientDist, { index: false }));
+    app.get(`${baza}/*`, wyslijIndex);
+  }
+
+  // Żądanie spoza prefiksu: najczęściej reverse proxy obcina ścieżkę (proxy_pass z „/” na końcu).
+  if (baza) {
+    app.use((req, res, next) => {
+      if (req.path === baza || req.path.startsWith(`${baza}/`)) return next();
+      res
+        .status(404)
+        .type('text/plain; charset=utf-8')
+        .send(
+          `Ewidencja sprzętu działa pod adresem ${baza}/ (APP_BASE_PATH), a to żądanie przyszło na ${req.path}.\n` +
+            `Za nginx: location ${baza}/ { proxy_pass http://127.0.0.1:${env.PORT}; } — bez ukośnika na końcu proxy_pass,\n` +
+            `inaczej nginx obcina ${baza} z adresu. Inny prefiks? Ustaw APP_BASE_PATH i zrestartuj aplikację.\n`,
+        );
     });
   }
 

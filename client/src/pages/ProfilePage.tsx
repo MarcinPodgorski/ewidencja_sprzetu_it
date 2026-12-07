@@ -3,6 +3,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { changePasswordSchema, type ChangePasswordInput } from 'shared';
 import { useAuth } from '../auth/AuthContext';
+import { Karta2fa } from '../features/profil/Karta2fa';
 import { api, ApiError } from '../lib/api';
 
 export function ProfilePage() {
@@ -69,6 +70,8 @@ export function ProfilePage() {
           </button>
         </form>
       </div>
+
+      <Karta2fa />
     </div>
   );
 }

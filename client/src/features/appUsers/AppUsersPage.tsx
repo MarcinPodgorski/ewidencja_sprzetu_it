@@ -1,7 +1,10 @@
 import { useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { appUserCreateSchema, resetPasswordSchema, type AppUserCreateInput, type ResetPasswordInput } from 'shared';
+import { useAuth } from '../../auth/AuthContext';
+import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { DataTable, type Column } from '../../components/DataTable';
 import { PageHeader } from '../../components/PageHeader';
 import { SelectField, TextField } from '../../components/form/fields';
@@ -17,6 +20,10 @@ export function AppUsersPage() {
   const [showCreate, setShowCreate] = useState(false);
   const [resetTarget, setResetTarget] = useState<AppUser | null>(null);
   const [serverError, setServerError] = useState<string | null>(null);
+  const { user: zalogowany } = useAuth();
+  const queryClient = useQueryClient();
+  const [cel2fa, setCel2fa] = useState<AppUser | null>(null);
+  const [resetuje2fa, setResetuje2fa] = useState(false);
 
   const createForm = useForm<AppUserCreateInput>({
     resolver: zodResolver(appUserCreateSchema),
@@ -49,6 +56,21 @@ export function AppUsersPage() {
     }
   }
 
+  async function onReset2fa() {
+    if (!cel2fa) return;
+    setResetuje2fa(true);
+    try {
+      await api.delete(`/app-users/${cel2fa.id}/2fa`);
+      await queryClient.invalidateQueries({ queryKey: ['app-users'] });
+      setServerError(null);
+    } catch (err) {
+      setServerError(err instanceof ApiError ? err.message : 'Nie udało się wyłączyć 2FA');
+    } finally {
+      setResetuje2fa(false);
+      setCel2fa(null);
+    }
+  }
+
   function toggleActive(user: AppUser) {
     updateMutation.mutate({ id: user.id, data: { aktywny: !user.aktywny } });
   }
@@ -76,10 +98,27 @@ export function AppUsersPage() {
         ),
     },
     {
+      key: '2fa',
+      header: '2FA',
+      render: (u) =>
+        u.totpWlaczonoAt ? (
+          <span className="badge bg-green-50 text-green-700 dark:bg-green-500/10 dark:text-green-400">włączone</span>
+        ) : (
+          <span className={`badge ${u.rola === 'ADMIN' ? 'bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-400' : 'bg-gray-100 text-gray-500 dark:bg-gray-700 dark:text-gray-400'}`}>
+            wyłączone
+          </span>
+        ),
+    },
+    {
       key: 'actions',
       header: '',
       render: (u) => (
         <div className="flex justify-end gap-3 text-sm">
+          {u.totpWlaczonoAt && u.id !== zalogowany?.id && (
+            <button type="button" className="text-red-600 hover:text-red-500 dark:text-red-400 dark:hover:text-red-300" onClick={() => setCel2fa(u)}>
+              wyłącz 2FA
+            </button>
+          )}
           <button type="button" className="text-indigo-600 hover:text-indigo-500 dark:text-indigo-400 dark:hover:text-indigo-300" onClick={() => setResetTarget(u)}>
             reset hasła
           </button>
@@ -111,7 +150,20 @@ export function AppUsersPage() {
         }
       />
 
+      {serverError && !showCreate && !resetTarget && <p className="field-error mb-3">{serverError}</p>}
+
       <DataTable columns={columns} items={items} isLoading={isLoading} getRowKey={(u) => u.id} emptyLabel="Brak kont" />
+
+      <ConfirmDialog
+        open={cel2fa !== null}
+        title={`Wyłączyć 2FA dla konta ${cel2fa?.login ?? ''}?`}
+        description="Użyj, gdy ktoś zgubił telefon i kody zapasowe. Do zalogowania wystarczy wtedy samo hasło, dopóki właściciel konta nie włączy 2FA ponownie."
+        confirmLabel="Wyłącz 2FA"
+        danger
+        busy={resetuje2fa}
+        onConfirm={onReset2fa}
+        onCancel={() => setCel2fa(null)}
+      />
 
       {showCreate && (
         <div className="modal-overlay">

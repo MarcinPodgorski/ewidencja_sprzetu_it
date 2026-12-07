@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { kopiujDoSchowka } from '../lib/schowek';
 
-/** Ciemna ramka z poleceniem PowerShella do wklejenia na komputerze + przycisk „Kopiuj”. */
+/** Ciemna ramka z poleceniem do wklejenia na komputerze (cmd albo PowerShell) + przycisk „Kopiuj”. */
 export function KomendaDoSkopiowania({ komenda }: { komenda: string }) {
   const [skopiowano, setSkopiowano] = useState(false);
 

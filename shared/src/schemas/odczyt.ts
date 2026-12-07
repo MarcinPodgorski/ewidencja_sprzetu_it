@@ -80,6 +80,16 @@ export const daneOdczytuSchema = z.object({
   entraId: tekst(32),
   /** Ochrona BitLocker dysku systemowego: WLACZONY, WYLACZONY, SZYFROWANIE, WSTRZYMANY. */
   bitlocker: tekst(32),
+  /** Antywirusy z Centrum zabezpieczeń Windows (też zewnętrzne, np. ESET). Pusto = nie odczytano. */
+  antywirus: tablica(z.object({ nazwa: tekst(), wlaczony: flaga, aktualny: flaga }), 8),
+  /** Profile Zapory Windows (Domain, Private, Public). */
+  zapora: tablica(z.object({ profil: tekst(16), wlaczona: flaga }), 3),
+  /** Włączone zapory innych firm — zastępują Zaporę Windows, więc jej wyłączenie nie jest problemem. */
+  zaporyInne: tablica(tekst(), 8),
+  /** Data ostatniej udanej instalacji aktualizacji Windows (RRRR-MM-DD). */
+  ostatniaAktualizacja: tekst(32),
+  /** Członkowie lokalnej grupy Administratorzy. */
+  administratorzy: tablica(tekst(), 32),
   /** Komunikaty z nieudanych odczytów poszczególnych elementów (diagnostyka). */
   bledy: tablica(tekst(500), 20),
 });

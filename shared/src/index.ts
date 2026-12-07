@@ -86,8 +86,24 @@ export {
 } from './schemas/common';
 export type { IdParam } from './schemas/common';
 
-export { loginSchema, changePasswordSchema, resetPasswordSchema } from './schemas/auth';
-export type { LoginInput, ChangePasswordInput, ResetPasswordInput } from './schemas/auth';
+export {
+  loginSchema,
+  changePasswordSchema,
+  resetPasswordSchema,
+  login2faSchema,
+  rozpocznij2faSchema,
+  potwierdz2faSchema,
+  wylacz2faSchema,
+} from './schemas/auth';
+export type {
+  LoginInput,
+  ChangePasswordInput,
+  ResetPasswordInput,
+  Login2faInput,
+  Rozpocznij2faInput,
+  Potwierdz2faInput,
+  Wylacz2faInput,
+} from './schemas/auth';
 
 export { departmentCreateSchema, departmentUpdateSchema } from './schemas/department';
 export type { DepartmentCreateInput, DepartmentUpdateInput } from './schemas/department';

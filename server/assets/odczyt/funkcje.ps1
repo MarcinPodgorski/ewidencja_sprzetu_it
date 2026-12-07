@@ -6,7 +6,7 @@
     # ------------------------------------------------------------------------
     function Get-DaneSprzetu {
         $dane = [ordered]@{
-            wersjaSkryptu        = 1
+            wersjaSkryptu        = 2
             hostname             = $env:COMPUTERNAME
             zalogowanyUzytkownik = $null
             producent            = $null
@@ -28,6 +28,11 @@
             bios                 = $null
             entraId              = $null
             bitlocker            = $null
+            antywirus            = @()
+            zapora               = @()
+            zaporyInne           = @()
+            ostatniaAktualizacja = $null
+            administratorzy      = @()
             bledy                = @()
         }
         $bledy = New-Object System.Collections.Generic.List[string]
@@ -162,6 +167,56 @@
             } catch { $bledy.Add(('BitLocker: {0}' -f $_.Exception.Message)) }
         }
 
+        # Antywirus i zapory innych firm z Centrum zabezpieczeń (także np. ESET) — tej przestrzeni
+        # nie ma na Windows Server. productState: bit 0x1000 = włączony, 0x10 = stare definicje.
+        if (-not ($dane.system -and $dane.system.typProduktu -ne 1)) {
+            try {
+                $dane.antywirus = @(Get-CimInstance -Namespace 'root\SecurityCenter2' -ClassName AntiVirusProduct -ErrorAction Stop | Select-Object -First 8 | ForEach-Object {
+                    $stanProduktu = [int]$_.productState
+                    [pscustomobject]@{ nazwa = $_.displayName; wlaczony = (($stanProduktu -band 0x1000) -ne 0); aktualny = (($stanProduktu -band 0x10) -eq 0) }
+                })
+                $dane.zaporyInne = @(Get-CimInstance -Namespace 'root\SecurityCenter2' -ClassName FirewallProduct -ErrorAction Stop |
+                    Where-Object { (([int]$_.productState -band 0x1000) -ne 0) -and ($_.displayName -notmatch 'Windows') } |
+                    Select-Object -First 8 | ForEach-Object { [string]$_.displayName })
+            } catch { $bledy.Add(('Centrum zabezpieczeń: {0}' -f $_.Exception.Message)) }
+        }
+
+        try {
+            $dane.zapora = @(Get-NetFirewallProfile -ErrorAction Stop | Select-Object -First 3 | ForEach-Object {
+                [pscustomobject]@{ profil = [string]$_.Name; wlaczona = ([string]$_.Enabled -eq 'True') }
+            })
+        } catch { $bledy.Add(('Zapora: {0}' -f $_.Exception.Message)) }
+
+        # Ostatnia udana instalacja aktualizacji; zapas: najnowsza poprawka z listy zainstalowanych.
+        try {
+            $dataAktualizacji = (New-Object -ComObject Microsoft.Update.AutoUpdate).Results.LastInstallationSuccessDate
+            if ($dataAktualizacji -and ([datetime]$dataAktualizacji).Year -gt 2000) {
+                $dane.ostatniaAktualizacja = ([datetime]$dataAktualizacji).ToString('yyyy-MM-dd')
+            }
+        } catch { }
+        if (-not $dane.ostatniaAktualizacja) {
+            try {
+                $poprawka = Get-HotFix -ErrorAction Stop | Where-Object { $_.InstalledOn } | Sort-Object -Property InstalledOn -Descending | Select-Object -First 1
+                if ($poprawka) { $dane.ostatniaAktualizacja = ([datetime]$poprawka.InstalledOn).ToString('yyyy-MM-dd') }
+            } catch { $bledy.Add(('Aktualizacje: {0}' -f $_.Exception.Message)) }
+        }
+
+        # Administratorzy po SID-zie (nazwa grupy zależy od języka Windowsa). Get-LocalGroupMember
+        # wykłada się na kontach bez rozwiązywalnej nazwy (np. z Entra ID) — wtedy zapas przez ADSI.
+        try {
+            $czlonkowie = @(Get-LocalGroupMember -SID 'S-1-5-32-544' -ErrorAction Stop | ForEach-Object { [string]$_.Name })
+            $dane.administratorzy = @($czlonkowie | Select-Object -First 32)
+        } catch {
+            try {
+                $nazwaGrupy = (New-Object Security.Principal.SecurityIdentifier('S-1-5-32-544')).Translate([Security.Principal.NTAccount]).Value.Split('\')[-1]
+                $grupa = [ADSI]('WinNT://./{0},group' -f $nazwaGrupy)
+                $czlonkowie = @($grupa.Invoke('Members') | ForEach-Object {
+                    ([string]$_.GetType().InvokeMember('AdsPath', 'GetProperty', $null, $_, $null)) -replace '^WinNT://', '' -replace '/', '\'
+                })
+                $dane.administratorzy = @($czlonkowie | Select-Object -First 32)
+            } catch { $bledy.Add(('Administratorzy: {0}' -f $_.Exception.Message)) }
+        }
+
         $dane.bledy = @($bledy)
         return $dane
     }
@@ -174,6 +229,8 @@
         $json = $Dane | ConvertTo-Json -Depth 6 -Compress
         # Treść jako bajty UTF-8: PowerShell 5.1 kodowałby tekst jako ISO-8859-1 i psuł polskie znaki.
         $bajty = [System.Text.Encoding]::UTF8.GetBytes($json)
+        # Starszy Windows 10 domyślnie nie używa TLS 1.2, a serwer z HTTPS przyjmuje od tej wersji.
+        try { [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12 } catch { }
         try {
             $odpowiedz = Invoke-RestMethod -Method Post -Uri $Adres -Body $bajty -ContentType 'application/json; charset=utf-8' -UseBasicParsing
             return [string]$odpowiedz.komunikat

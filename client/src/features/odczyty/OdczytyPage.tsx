@@ -61,7 +61,7 @@ function KartaSkryptu() {
         <div>
           <h2 className="text-sm font-semibold text-gray-900 dark:text-gray-100">Skrypt odczytu</h2>
           <p className="mt-0.5 max-w-2xl text-sm text-gray-500 dark:text-gray-400">
-            Na komputerze otwórz PowerShell lub Terminal (wystarczą zwykłe uprawnienia) i wklej polecenie. Skrypt odczyta
+            Na komputerze otwórz wiersz polecenia (cmd), PowerShell lub Terminal (wystarczą zwykłe uprawnienia) i wklej polecenie. Skrypt odczyta
             model, numer seryjny, procesor, pamięć, dyski, wersję Windowsa i adresy MAC — i niczego nie zmieni. Jednym
             kodem obejdziesz dowolnie wiele komputerów.
           </p>
@@ -88,7 +88,7 @@ function KartaSkryptu() {
           </p>
           <div className="mt-4 border-t border-gray-100 pt-4 dark:border-gray-700/60">
             <p className="mb-2 text-sm text-gray-700 dark:text-gray-300">
-              <strong>Odczyt cykliczny</strong> — w <strong>Terminalu jako administrator</strong>: zakłada zadanie, które co tydzień
+              <strong>Odczyt cykliczny</strong> — w <strong>cmd albo Terminalu jako administrator</strong>: zakłada zadanie, które co tydzień
               wyśle odczyt tego komputera. Odczyty bez zmian nie trafiają na listę do przejrzenia.
             </p>
             <KomendaDoSkopiowania komenda={komendaOdczytuCyklicznego(kod.kod)} />

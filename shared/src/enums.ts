@@ -288,7 +288,18 @@ export const ENCJE_HISTORII = [...EQUIPMENT_TYPES, 'PRACOWNIK'] as const;
 export type EncjaHistorii = (typeof ENCJE_HISTORII)[number];
 
 /** Sekcje Stanu floty — każdą można ukryć, gdy dział IT jej nie śledzi (np. świadomie zostające Windowsy 10). */
-export const SEKCJE_STANU_FLOTY = ['windows10', 'bitlocker', 'entraId', 'gwarancje', 'doWymiany', 'bezOdczytu'] as const;
+export const SEKCJE_STANU_FLOTY = [
+  'windows10',
+  'bitlocker',
+  'antywirus',
+  'zapora',
+  'aktualizacje',
+  'administratorzy',
+  'entraId',
+  'gwarancje',
+  'doWymiany',
+  'bezOdczytu',
+] as const;
 export type SekcjaStanuFloty = (typeof SEKCJE_STANU_FLOTY)[number];
 
 /** Rodzaje wyników wyszukiwarki (Ctrl+K). */

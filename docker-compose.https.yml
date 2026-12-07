@@ -1,0 +1,18 @@
+# Opcjonalny HTTPS z certyfikatem na adres IP (bez DNS-a). Włączenie — dwie linie w .env:
+#   COMPOSE_FILE=docker-compose.yml:docker-compose.https.yml
+#   HTTPS_ADRES=192.168.1.50
+# Potem `docker compose up -d --build`. Wyłączenie: usuń te linie i uruchom to samo polecenie.
+# Zwykłe HTTP działa dalej, więc zainstalowane agenty odczytu nie przestają wysyłać danych.
+services:
+  nginx:
+    ports:
+      - "${HTTPS_PORT:-443}:443"
+    environment:
+      # Adres IP serwera; po przecinku można dodać nazwę, gdy w firmie pojawi się DNS.
+      HTTPS_ADRES: ${HTTPS_ADRES:?Podaj HTTPS_ADRES (adres IP serwera) w pliku .env}
+    volumes:
+      - certy:/etc/nginx/certy
+
+volumes:
+  certy:
+    name: sprzet-it-certy

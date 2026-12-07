@@ -23,7 +23,7 @@
     $tozsamosc = [Security.Principal.WindowsIdentity]::GetCurrent()
     $principal = New-Object Security.Principal.WindowsPrincipal($tozsamosc)
     if (-not $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
-        Write-Host 'Ten skrypt wymaga uprawnień administratora. Uruchom „Terminal (administrator)” i spróbuj ponownie.' -ForegroundColor Red
+        Write-Host 'Ten skrypt wymaga uprawnień administratora. Uruchom cmd albo „Terminal” jako administrator i spróbuj ponownie.' -ForegroundColor Red
         return
     }
 

@@ -40,6 +40,8 @@ export interface AppUser {
   login: string;
   rola: AppUserRole;
   aktywny: boolean;
+  /** Data włączenia logowania dwuskładnikowego (null = wyłączone). */
+  totpWlaczonoAt: string | null;
   createdAt: string;
 }
 
@@ -260,7 +262,7 @@ export interface OnboardingSesja {
   utworzylAppUser: { id: number; login: string } | null;
 }
 
-/** Kod jednolinijkowca `irm …/odczyt/<kod> | iex` (ogólny albo przypięty do komputera). */
+/** Kod jednolinijkowca `powershell -c "irm …/odczyt/<kod> | iex"` (ogólny albo przypięty do komputera). */
 export interface OdczytKod {
   id: number;
   kod: string;
