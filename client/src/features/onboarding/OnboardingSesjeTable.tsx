@@ -1,6 +1,6 @@
 import { useNavigate } from 'react-router-dom';
 import { ONBOARDING_TRYB_LABELS } from 'shared';
-import { DataTable, type Column } from '../../components/DataTable';
+import { DataTable, poOsobie, type Column } from '../../components/DataTable';
 import type { OnboardingSesja } from '../../types/entities';
 import { formatujDate } from './utils';
 
@@ -30,11 +30,11 @@ export function OnboardingSesjeTable({ sesje, isLoading, pokazKomputer = false }
   const navigate = useNavigate();
 
   const columns: Column<OnboardingSesja>[] = [
-    { key: 'createdAt', header: 'Wygenerowano', render: (s) => formatujDate(s.createdAt) },
+    { key: 'createdAt', header: 'Wygenerowano', render: (s) => formatujDate(s.createdAt), sortValue: (s) => new Date(s.createdAt) },
     ...(pokazKomputer
       ? [{ key: 'komputer', header: 'Komputer', render: (s: OnboardingSesja) => s.computer.numerEwidencyjny }]
       : []),
-    { key: 'pracownik', header: 'Pracownik', render: (s) => `${s.employee.imie} ${s.employee.nazwisko}` },
+    { key: 'pracownik', header: 'Pracownik', render: (s) => `${s.employee.imie} ${s.employee.nazwisko}`, sortValue: (s) => poOsobie(s.employee) },
     { key: 'tryb', header: 'Tryb', render: (s) => ONBOARDING_TRYB_LABELS[s.tryb] },
     { key: 'status', header: 'Status', render: (s) => <StatusSesji sesja={s} /> },
     { key: 'utworzyl', header: 'Wygenerował', render: (s) => s.utworzylAppUser?.login ?? '—' },

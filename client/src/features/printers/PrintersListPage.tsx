@@ -18,7 +18,7 @@ const baseColumns: Column<Printer>[] = [
     header: 'Tonery/tusze',
     render: (p) => (p.tonery && p.tonery.length > 0 ? p.tonery.map((t) => t.toner.oznaczenie).join(', ') : '—'),
   },
-  { key: 'status', header: 'Status', render: (p) => <StatusBadge wycofany={p.wycofany} /> },
+  { key: 'status', header: 'Status', render: (p) => <StatusBadge wycofany={p.wycofany} />, sortValue: (p) => p.wycofany },
 ];
 
 export function PrintersListPage() {

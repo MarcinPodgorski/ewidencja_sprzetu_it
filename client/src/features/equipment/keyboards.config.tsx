@@ -1,5 +1,5 @@
 import { keyboardCreateSchema, keyboardUpdateSchema } from 'shared';
-import type { Column } from '../../components/DataTable';
+import { poOsobie, type Column } from '../../components/DataTable';
 import { StatusBadge, UserBadge } from '../../components/StatusBadge';
 import { PeripheralPairPanel } from '../../components/PeripheralPairPanel';
 import { keyboardsApi, miceApi } from '../entities';
@@ -14,9 +14,10 @@ const columns: Column<Keyboard>[] = [
     key: 'zestaw',
     header: 'Zestaw',
     render: (k) => (k.czyZestaw ? <span className="badge bg-indigo-50 text-indigo-700 dark:bg-indigo-500/10 dark:text-indigo-300">tak</span> : '—'),
+    sortValue: (k) => k.czyZestaw || null,
   },
-  { key: 'uzytkownik', header: 'Użytkownik', render: (k) => <UserBadge user={k.aktualnyUzytkownik} /> },
-  { key: 'status', header: 'Status', render: (k) => <StatusBadge wycofany={k.wycofany} /> },
+  { key: 'uzytkownik', header: 'Użytkownik', render: (k) => <UserBadge user={k.aktualnyUzytkownik} />, sortValue: (k) => poOsobie(k.aktualnyUzytkownik) },
+  { key: 'status', header: 'Status', render: (k) => <StatusBadge wycofany={k.wycofany} />, sortValue: (k) => k.wycofany },
 ];
 
 function KeyboardDetailExtra({ item }: { item: Keyboard }) {

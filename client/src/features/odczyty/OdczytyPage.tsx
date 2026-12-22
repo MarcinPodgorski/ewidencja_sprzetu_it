@@ -16,6 +16,7 @@ const kolumny: Column<OdczytSprzetu>[] = [
     header: 'Otrzymano',
     className: 'whitespace-nowrap',
     render: (o) => formatujDate(o.otrzymanoAt),
+    sortValue: (o) => new Date(o.otrzymanoAt),
   },
   {
     key: 'komputer',
@@ -26,8 +27,14 @@ const kolumny: Column<OdczytSprzetu>[] = [
         {o.markaModel && <div className="text-xs text-gray-500 dark:text-gray-400">{o.markaModel}</div>}
       </div>
     ),
+    sortValue: (o) => o.hostname,
   },
-  { key: 'seryjny', header: 'Nr seryjny', render: (o) => <span className="font-mono text-xs">{o.numerSeryjny ?? '—'}</span> },
+  {
+    key: 'seryjny',
+    header: 'Nr seryjny',
+    render: (o) => <span className="font-mono text-xs">{o.numerSeryjny ?? '—'}</span>,
+    sortValue: (o) => o.numerSeryjny,
+  },
   {
     key: 'ewidencja',
     header: 'W ewidencji',
@@ -43,9 +50,10 @@ const kolumny: Column<OdczytSprzetu>[] = [
       ) : (
         <span className="badge bg-sky-50 text-sky-700 dark:bg-sky-500/10 dark:text-sky-300">nowy komputer</span>
       ),
+    sortValue: (o) => o.computer?.numerEwidencyjny,
   },
   { key: 'zrodlo', header: 'Źródło', render: (o) => ZRODLO_ODCZYTU_LABELS[o.zrodlo] },
-  { key: 'status', header: 'Status', render: (o) => <StatusOdczytuBadge odczyt={o} /> },
+  { key: 'status', header: 'Status', render: (o) => <StatusOdczytuBadge odczyt={o} />, sortValue: false },
 ];
 
 /** Aktywny ogólny kod: jednolinijkowiec do uruchamiania na kolejnych komputerach. */

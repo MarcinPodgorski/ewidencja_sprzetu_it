@@ -15,6 +15,7 @@ const columns: Column<Toner>[] = [
         {t.ilosc} szt.
       </span>
     ),
+    sortValue: (t) => t.ilosc,
   },
   {
     key: 'drukarki',

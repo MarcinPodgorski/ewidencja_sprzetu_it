@@ -1,23 +1,16 @@
 import { useEffect, useState } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
-import { Boxes, LogOut, Menu, Search, X } from 'lucide-react';
+import { LogOut, Menu, Search, X } from 'lucide-react';
 import { useAuth } from '../auth/AuthContext';
 import { PaletaWyszukiwania, SKROT_SZUKANIA } from '../features/szukaj/PaletaWyszukiwania';
 import { ApiError } from '../lib/api';
 import { Backdrop } from './Backdrop';
+import { Logo } from './Logo';
 import { grupyDlaRoli, type NavGroup } from './nawigacja';
 import { ThemeToggle } from './ThemeToggle';
 
 function inicjaly(imie?: string, nazwisko?: string): string {
   return `${imie?.[0] ?? ''}${nazwisko?.[0] ?? ''}`.toUpperCase() || '?';
-}
-
-function Logo() {
-  return (
-    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 text-white shadow-md shadow-indigo-500/30 transition-transform duration-500 hover:-rotate-6 hover:scale-105">
-      <Boxes className="h-5 w-5" />
-    </div>
-  );
 }
 
 function GrupaMenu({ group }: { group: NavGroup }) {

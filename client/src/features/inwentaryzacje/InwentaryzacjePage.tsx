@@ -10,16 +10,17 @@ import { useInwentaryzacje, useUtworzInwentaryzacje } from './inwentaryzacje.hoo
 import { PasekPostepu, StatusInwentaryzacjiBadge } from './utils';
 
 const kolumny: Column<Inwentaryzacja>[] = [
-  { key: 'nazwa', header: 'Nazwa', render: (i) => <span className="font-medium text-gray-900 dark:text-gray-100">{i.nazwa}</span> },
+  { key: 'nazwa', header: 'Nazwa', render: (i) => <span className="font-medium text-gray-900 dark:text-gray-100">{i.nazwa}</span>, sortValue: (i) => i.nazwa },
   { key: 'zakres', header: 'Zakres', render: (i) => (i.dzial ? `dział ${i.dzial.nazwa}` : 'cała firma') },
-  { key: 'status', header: 'Status', render: (i) => <StatusInwentaryzacjiBadge status={i.status} /> },
+  { key: 'status', header: 'Status', render: (i) => <StatusInwentaryzacjiBadge status={i.status} />, sortValue: (i) => i.status },
   {
     key: 'postep',
     header: 'Postęp',
     className: 'min-w-[12rem]',
     render: (i) => <PasekPostepu potwierdzone={i.liczbaPotwierdzonych} wszystkie={i.liczbaPozycji} spozaListy={i.liczbaSpozaListy} />,
+    sortValue: (i) => (i.liczbaPozycji ? i.liczbaPotwierdzonych / i.liczbaPozycji : 0),
   },
-  { key: 'start', header: 'Rozpoczęta', className: 'whitespace-nowrap', render: (i) => formatujDate(i.createdAt) },
+  { key: 'start', header: 'Rozpoczęta', className: 'whitespace-nowrap', render: (i) => formatujDate(i.createdAt), sortValue: (i) => new Date(i.createdAt) },
 ];
 
 export function InwentaryzacjePage() {

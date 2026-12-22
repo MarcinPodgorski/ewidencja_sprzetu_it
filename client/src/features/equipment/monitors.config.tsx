@@ -1,5 +1,5 @@
 import { monitorCreateSchema, monitorUpdateSchema } from 'shared';
-import type { Column } from '../../components/DataTable';
+import { poOsobie, type Column } from '../../components/DataTable';
 import { StatusBadge, UserBadge } from '../../components/StatusBadge';
 import { monitorsApi } from '../entities';
 import type { Monitor } from '../../types/entities';
@@ -8,9 +8,9 @@ import type { EquipmentTypeConfig } from './types';
 const columns: Column<Monitor>[] = [
   { key: 'numerEwidencyjny', header: 'Nr ewidencyjny', render: (m) => m.numerEwidencyjny },
   { key: 'markaModel', header: 'Marka/model', render: (m) => m.markaModel },
-  { key: 'wielkosc', header: 'Wielkość', render: (m) => `${m.wielkoscEkranu}"` },
-  { key: 'uzytkownik', header: 'Użytkownik', render: (m) => <UserBadge user={m.aktualnyUzytkownik} /> },
-  { key: 'status', header: 'Status', render: (m) => <StatusBadge wycofany={m.wycofany} /> },
+  { key: 'wielkosc', header: 'Wielkość', render: (m) => `${m.wielkoscEkranu}"`, sortValue: (m) => m.wielkoscEkranu },
+  { key: 'uzytkownik', header: 'Użytkownik', render: (m) => <UserBadge user={m.aktualnyUzytkownik} />, sortValue: (m) => poOsobie(m.aktualnyUzytkownik) },
+  { key: 'status', header: 'Status', render: (m) => <StatusBadge wycofany={m.wycofany} />, sortValue: (m) => m.wycofany },
 ];
 
 export const monitorConfig: EquipmentTypeConfig<Monitor> = {

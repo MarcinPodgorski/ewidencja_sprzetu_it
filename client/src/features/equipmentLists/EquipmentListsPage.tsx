@@ -62,6 +62,7 @@ export function EquipmentListsPage() {
                 '—'
               );
             },
+            sortValue: (l: EquipmentList) => l.permissions?.[0]?.poziom,
           } satisfies Column<EquipmentList>,
         ]
       : []),

@@ -8,7 +8,7 @@ import {
   computerUpdateSchema,
   type SystemOperacyjny,
 } from 'shared';
-import type { Column } from '../../components/DataTable';
+import { poOsobie, type Column } from '../../components/DataTable';
 import { SystemBadge } from '../../components/OsIcon';
 import { StatusBadge, UserBadge } from '../../components/StatusBadge';
 import { computersApi } from '../entities';
@@ -28,9 +28,10 @@ const columns: Column<Computer>[] = [
     key: 'system',
     header: 'System',
     render: (c) => <SystemBadge system={c.systemOperacyjny} wersja={c.wersjaSystemu} />,
+    sortValue: (c) => c.systemOperacyjny && `${SYSTEM_OPERACYJNY_LABELS[c.systemOperacyjny]} ${c.wersjaSystemu ?? ''}`,
   },
-  { key: 'uzytkownik', header: 'Użytkownik', render: (c) => <UserBadge user={c.aktualnyUzytkownik} /> },
-  { key: 'status', header: 'Status', render: (c) => <StatusBadge wycofany={c.wycofany} /> },
+  { key: 'uzytkownik', header: 'Użytkownik', render: (c) => <UserBadge user={c.aktualnyUzytkownik} />, sortValue: (c) => poOsobie(c.aktualnyUzytkownik) },
+  { key: 'status', header: 'Status', render: (c) => <StatusBadge wycofany={c.wycofany} />, sortValue: (c) => c.wycofany },
 ];
 
 export const computerConfig: EquipmentTypeConfig<Computer> = {

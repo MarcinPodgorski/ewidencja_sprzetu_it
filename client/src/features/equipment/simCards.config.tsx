@@ -1,5 +1,5 @@
 import { simCardCreateSchema, simCardUpdateSchema } from 'shared';
-import type { Column } from '../../components/DataTable';
+import { poOsobie, type Column } from '../../components/DataTable';
 import { UserBadge } from '../../components/StatusBadge';
 import { simCardsApi } from '../entities';
 import type { SimCard } from '../../types/entities';
@@ -13,8 +13,8 @@ const columns: Column<SimCard>[] = [
   { key: 'numerTelefonu', header: 'Numer telefonu', render: (s) => s.numerTelefonu },
   { key: 'iccid', header: 'ICCID', render: (s) => s.iccid },
   { key: 'taryfa', header: 'Taryfa', render: (s) => s.taryfa },
-  { key: 'koszt', header: 'Koszt/mies.', render: (s) => formatMoney(s.kosztMiesiecznyGrosze) },
-  { key: 'uzytkownik', header: 'Użytkownik', render: (s) => <UserBadge user={s.aktualnyUzytkownik} /> },
+  { key: 'koszt', header: 'Koszt/mies.', render: (s) => formatMoney(s.kosztMiesiecznyGrosze), sortValue: (s) => s.kosztMiesiecznyGrosze },
+  { key: 'uzytkownik', header: 'Użytkownik', render: (s) => <UserBadge user={s.aktualnyUzytkownik} />, sortValue: (s) => poOsobie(s.aktualnyUzytkownik) },
 ];
 
 export const simCardConfig: EquipmentTypeConfig<SimCard> = {

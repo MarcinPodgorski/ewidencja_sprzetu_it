@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { EQUIPMENT_API_SEGMENT, EQUIPMENT_TYPE_LABELS, type EquipmentType } from 'shared';
+import { DataTable, poOsobie, type Column } from '../../components/DataTable';
 import { PageHeader } from '../../components/PageHeader';
+import type { EquipmentListItem } from '../../types/entities';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { useAuth } from '../../auth/AuthContext';
 import { AddListItemWidget } from './AddListItemWidget';
@@ -42,6 +44,46 @@ export function EquipmentListDetailPage() {
   const isAdmin = user?.rola === 'ADMIN';
   const existingKeys = new Set((list.items ?? []).map((it) => `${it.sprzetTyp}-${it.sprzetId}`));
 
+  const kolumny: Column<EquipmentListItem>[] = [
+    { key: 'typ', header: 'Typ', render: (it) => EQUIPMENT_TYPE_LABELS[it.sprzetTyp as EquipmentType] },
+    {
+      key: 'identyfikator',
+      header: 'Identyfikator',
+      className: 'cursor-pointer text-indigo-600 hover:text-indigo-500 dark:text-indigo-400 dark:hover:text-indigo-300',
+      render: (it) => (
+        <span onClick={() => navigate(`/${EQUIPMENT_API_SEGMENT[it.sprzetTyp as EquipmentType]}/${it.sprzetId}`)}>
+          {it.sprzet?.identyfikator ?? `#${it.sprzetId}`}
+        </span>
+      ),
+      sortValue: (it) => it.sprzet?.identyfikator,
+    },
+    { key: 'opis', header: 'Opis', render: (it) => it.sprzet?.opis ?? '—' },
+    {
+      key: 'uzytkownik',
+      header: 'Użytkownik',
+      render: (it) => (it.sprzet?.aktualnyUzytkownik ? `${it.sprzet.aktualnyUzytkownik.imie} ${it.sprzet.aktualnyUzytkownik.nazwisko}` : '—'),
+      sortValue: (it) => poOsobie(it.sprzet?.aktualnyUzytkownik),
+    },
+    ...(canEdit
+      ? [
+          {
+            key: 'akcje',
+            header: '',
+            render: (it: EquipmentListItem) => (
+              <button
+                type="button"
+                className="text-xs font-medium text-red-600 hover:text-red-500 dark:text-red-400 dark:hover:text-red-300"
+                disabled={removeItemMutation.isPending}
+                onClick={() => removeItemMutation.mutate({ listId, itemId: it.id })}
+              >
+                usuń
+              </button>
+            ),
+          } satisfies Column<EquipmentListItem>,
+        ]
+      : []),
+  ];
+
   return (
     <div>
       <PageHeader
@@ -60,57 +102,12 @@ export function EquipmentListDetailPage() {
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         <div className="lg:col-span-2">
           <h2 className="mb-3 text-sm font-semibold text-gray-900 dark:text-gray-100">Pozycje ({list.items?.length ?? 0})</h2>
-          {list.items && list.items.length > 0 ? (
-            <div className="card overflow-x-auto p-0">
-              <table className="table-base">
-                <thead>
-                  <tr>
-                    <th>Typ</th>
-                    <th>Identyfikator</th>
-                    <th>Opis</th>
-                    <th>Użytkownik</th>
-                    {canEdit && <th></th>}
-                  </tr>
-                </thead>
-                <tbody>
-                  {list.items.map((it) => {
-                    const typ = it.sprzetTyp as EquipmentType;
-                    return (
-                      <tr key={it.id}>
-                        <td>{EQUIPMENT_TYPE_LABELS[typ]}</td>
-                        <td
-                          className="cursor-pointer text-indigo-600 hover:text-indigo-500 dark:text-indigo-400 dark:hover:text-indigo-300"
-                          onClick={() => navigate(`/${EQUIPMENT_API_SEGMENT[typ]}/${it.sprzetId}`)}
-                        >
-                          {it.sprzet?.identyfikator ?? `#${it.sprzetId}`}
-                        </td>
-                        <td>{it.sprzet?.opis ?? '—'}</td>
-                        <td>
-                          {it.sprzet?.aktualnyUzytkownik
-                            ? `${it.sprzet.aktualnyUzytkownik.imie} ${it.sprzet.aktualnyUzytkownik.nazwisko}`
-                            : '—'}
-                        </td>
-                        {canEdit && (
-                          <td>
-                            <button
-                              type="button"
-                              className="text-xs font-medium text-red-600 hover:text-red-500 dark:text-red-400 dark:hover:text-red-300"
-                              disabled={removeItemMutation.isPending}
-                              onClick={() => removeItemMutation.mutate({ listId, itemId: it.id })}
-                            >
-                              usuń
-                            </button>
-                          </td>
-                        )}
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          ) : (
-            <div className="card text-center text-sm text-gray-500 dark:text-gray-400">Ten spis nie ma jeszcze żadnych pozycji.</div>
-          )}
+          <DataTable
+            columns={kolumny}
+            items={list.items ?? []}
+            getRowKey={(it) => it.id}
+            emptyLabel="Ten spis nie ma jeszcze żadnych pozycji."
+          />
         </div>
 
         <div className="space-y-6">

@@ -1,5 +1,5 @@
 import { mouseCreateSchema, mouseUpdateSchema } from 'shared';
-import type { Column } from '../../components/DataTable';
+import { poOsobie, type Column } from '../../components/DataTable';
 import { StatusBadge, UserBadge } from '../../components/StatusBadge';
 import { PeripheralPairPanel } from '../../components/PeripheralPairPanel';
 import { keyboardsApi, miceApi } from '../entities';
@@ -14,9 +14,10 @@ const columns: Column<Mouse>[] = [
     key: 'zestaw',
     header: 'Zestaw',
     render: (m) => (m.czyZestaw ? <span className="badge bg-indigo-50 text-indigo-700 dark:bg-indigo-500/10 dark:text-indigo-300">tak</span> : '—'),
+    sortValue: (m) => m.czyZestaw || null,
   },
-  { key: 'uzytkownik', header: 'Użytkownik', render: (m) => <UserBadge user={m.aktualnyUzytkownik} /> },
-  { key: 'status', header: 'Status', render: (m) => <StatusBadge wycofany={m.wycofany} /> },
+  { key: 'uzytkownik', header: 'Użytkownik', render: (m) => <UserBadge user={m.aktualnyUzytkownik} />, sortValue: (m) => poOsobie(m.aktualnyUzytkownik) },
+  { key: 'status', header: 'Status', render: (m) => <StatusBadge wycofany={m.wycofany} />, sortValue: (m) => m.wycofany },
 ];
 
 function MouseDetailExtra({ item }: { item: Mouse }) {

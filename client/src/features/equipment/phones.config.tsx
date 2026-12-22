@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { PHONE_TYPE_LABELS, PHONE_TYPES, phoneCreateSchema, phoneUpdateSchema } from 'shared';
-import type { Column } from '../../components/DataTable';
+import { poOsobie, type Column } from '../../components/DataTable';
 import { StatusBadge, UserBadge } from '../../components/StatusBadge';
 import { phonesApi, simCardsApi } from '../entities';
 import type { Phone } from '../../types/entities';
@@ -12,8 +12,8 @@ const columns: Column<Phone>[] = [
   { key: 'numerEwidencyjny', header: 'Nr ewidencyjny', render: (p) => p.numerEwidencyjny },
   { key: 'markaModel', header: 'Marka/model', render: (p) => p.markaModel },
   { key: 'typ', header: 'Typ', render: (p) => PHONE_TYPE_LABELS[p.typ] },
-  { key: 'uzytkownik', header: 'Użytkownik', render: (p) => <UserBadge user={p.aktualnyUzytkownik} /> },
-  { key: 'status', header: 'Status', render: (p) => <StatusBadge wycofany={p.wycofany} /> },
+  { key: 'uzytkownik', header: 'Użytkownik', render: (p) => <UserBadge user={p.aktualnyUzytkownik} />, sortValue: (p) => poOsobie(p.aktualnyUzytkownik) },
+  { key: 'status', header: 'Status', render: (p) => <StatusBadge wycofany={p.wycofany} />, sortValue: (p) => p.wycofany },
 ];
 
 function PhoneDetailExtra({ item }: { item: Phone }) {

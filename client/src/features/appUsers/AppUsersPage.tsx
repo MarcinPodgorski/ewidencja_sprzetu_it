@@ -5,7 +5,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { appUserCreateSchema, resetPasswordSchema, type AppUserCreateInput, type ResetPasswordInput } from 'shared';
 import { useAuth } from '../../auth/AuthContext';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
-import { DataTable, type Column } from '../../components/DataTable';
+import { DataTable, poOsobie, type Column } from '../../components/DataTable';
 import { PageHeader } from '../../components/PageHeader';
 import { SelectField, TextField } from '../../components/form/fields';
 import { api, ApiError } from '../../lib/api';
@@ -77,7 +77,7 @@ export function AppUsersPage() {
 
   const columns: Column<AppUser>[] = [
     { key: 'login', header: 'Login', render: (u) => u.login },
-    { key: 'imie', header: 'Imię i nazwisko', render: (u) => `${u.imie} ${u.nazwisko}` },
+    { key: 'imie', header: 'Imię i nazwisko', render: (u) => `${u.imie} ${u.nazwisko}`, sortValue: (u) => poOsobie(u) },
     {
       key: 'rola',
       header: 'Rola',
@@ -86,6 +86,7 @@ export function AppUsersPage() {
           {u.rola === 'ADMIN' ? 'admin' : 'user'}
         </span>
       ),
+      sortValue: (u) => u.rola,
     },
     {
       key: 'aktywny',
@@ -96,6 +97,7 @@ export function AppUsersPage() {
         ) : (
           <span className="badge bg-gray-100 text-gray-500 dark:bg-gray-700 dark:text-gray-400">nieaktywny</span>
         ),
+      sortValue: (u) => !u.aktywny,
     },
     {
       key: '2fa',
@@ -108,6 +110,7 @@ export function AppUsersPage() {
             wyłączone
           </span>
         ),
+      sortValue: (u) => !u.totpWlaczonoAt,
     },
     {
       key: 'actions',

@@ -11,8 +11,8 @@ function formatMoney(grosze: number): string {
 const columns: Column<Faktura>[] = [
   { key: 'numer', header: 'Numer', render: (f) => f.numer },
   { key: 'numerKsef', header: 'Numer KSeF', render: (f) => f.numerKsef ?? '—' },
-  { key: 'kwota', header: 'Kwota', render: (f) => formatMoney(f.kwotaGrosze) },
-  { key: 'pozycje', header: 'Sprzęt', render: (f) => `${f.pozycje.length} szt.` },
+  { key: 'kwota', header: 'Kwota', render: (f) => formatMoney(f.kwotaGrosze), sortValue: (f) => f.kwotaGrosze },
+  { key: 'pozycje', header: 'Sprzęt', render: (f) => `${f.pozycje.length} szt.`, sortValue: (f) => f.pozycje.length },
   {
     key: 'zalaczniki',
     header: 'Załączniki',

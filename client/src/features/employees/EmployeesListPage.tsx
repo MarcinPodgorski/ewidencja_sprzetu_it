@@ -12,7 +12,7 @@ const columns: Column<Employee>[] = [
   { key: 'nazwisko', header: 'Nazwisko i imię', render: (e) => `${e.nazwisko} ${e.imie}` },
   { key: 'stanowisko', header: 'Stanowisko', render: (e) => e.stanowisko },
   { key: 'dzial', header: 'Dział', render: (e) => e.dzial?.nazwa ?? '—' },
-  { key: 'status', header: 'Status', render: (e) => <StatusBadge wycofany={!e.aktywny} /> },
+  { key: 'status', header: 'Status', render: (e) => <StatusBadge wycofany={!e.aktywny} />, sortValue: (e) => !e.aktywny },
 ];
 
 export function EmployeesListPage() {
